@@ -1,0 +1,30 @@
+name: CI - BankManagementSystem
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Setup .NET 11
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '11.0.x'
+      - name: Prepare appsettings.json from example
+        run: cp appsettings.example.json appsettings.json
+      - name: Restore packages
+        run: dotnet restore
+      - name: Build Release
+        run: dotnet build --no-restore -c Release
+      - name: Run tests
+        run: dotnet test --no-build -c Release
+      - name: Publish
+        run: dotnet publish BankManagementSystem.csproj -c Release -o publish
+      - name: Upload ready version
+        uses: actions/upload-artifact@v7
+        with:
+          name: BankManagementSystem-Release
+          path: publish
