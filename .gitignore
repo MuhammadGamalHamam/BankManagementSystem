@@ -1,0 +1,9 @@
+# .gitignore generated for a .NET console project
+bin/
+obj/
+.vs/
+*.user
+appsettings.json
+data/exports/*.csv
+.DS_Store
+Thumbs.db
