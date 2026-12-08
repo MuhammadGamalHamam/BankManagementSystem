@@ -8078,6 +8078,36 @@ public sealed class InMemoryAccountRepository : InMemoryRepository<Account>, IAc
     }
 }
 
+public sealed class InMemoryInsuranceClaimRepository : InMemoryRepository<InsuranceClaim>, IInsuranceClaimRepository
+{
+    private int _lastClaimNumber;
+
+    public InMemoryInsuranceClaimRepository(List<InsuranceClaim> items)
+        : base(items)
+    {
+        _lastClaimNumber = ComputeLastClaimNumber(items);
+    }
+
+    private static int ComputeLastClaimNumber(List<InsuranceClaim> items)
+    {
+        int last = 0;
+        foreach (InsuranceClaim claim in items)
+        {
+            if (claim.ClaimNumber.Length > 4 && claim.ClaimNumber.StartsWith("CLM-", StringComparison.Ordinal) && int.TryParse(claim.ClaimNumber.AsSpan(4), out int number) && number > last)
+            {
+                last = number;
+            }
+        }
+        return last;
+    }
+
+    public Task<int> GetNextClaimNumberAsync(CancellationToken cancellationToken = default)
+    {
+        int next = Interlocked.Increment(ref _lastClaimNumber);
+        return Task.FromResult(next);
+    }
+}
+
 public sealed class InMemoryUnitOfWork : IUnitOfWork
 {
     private readonly InMemoryStore _store;
@@ -8158,7 +8188,7 @@ public sealed class InMemoryUnitOfWork : IUnitOfWork
     public IRepository<FundTransaction> FundTransactions { get; }
     public IRepository<InsurancePolicy> InsurancePolicies { get; }
     public IRepository<InsurancePremium> InsurancePremiums { get; }
-    public IRepository<InsuranceClaim> InsuranceClaims { get; }
+    public IInsuranceClaimRepository InsuranceClaims { get; }
     public IRepository<InstantPayment> InstantPayments { get; }
     public IRepository<PaymentLink> PaymentLinks { get; }
     public IRepository<MerchantDebitMandate> MerchantDebitMandates { get; }
@@ -8298,7 +8328,7 @@ public sealed class InMemoryUnitOfWork : IUnitOfWork
         FundTransactions = new InMemoryRepository<FundTransaction>(store.FundTransactions);
         InsurancePolicies = new InMemoryRepository<InsurancePolicy>(store.InsurancePolicies);
         InsurancePremiums = new InMemoryRepository<InsurancePremium>(store.InsurancePremiums);
-        InsuranceClaims = new InMemoryRepository<InsuranceClaim>(store.InsuranceClaims);
+        InsuranceClaims = new InMemoryInsuranceClaimRepository(store.InsuranceClaims);
         InstantPayments = new InMemoryRepository<InstantPayment>(store.InstantPayments);
         PaymentLinks = new InMemoryRepository<PaymentLink>(store.PaymentLinks);
         MerchantDebitMandates = new InMemoryRepository<MerchantDebitMandate>(store.MerchantDebitMandates);

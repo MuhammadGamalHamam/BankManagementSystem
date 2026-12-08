@@ -12,11 +12,11 @@ public sealed class InsuranceService : IInsuranceService
 {
     private readonly IRepository<InsurancePolicy> _policies;
     private readonly IRepository<InsurancePremium> _premiums;
-    private readonly IRepository<InsuranceClaim> _claims;
+    private readonly IInsuranceClaimRepository _claims;
     private readonly ICustomerRepository _customers;
     private readonly IRepository<Loan> _loans;
 
-    public InsuranceService(IRepository<InsurancePolicy> policies, IRepository<InsurancePremium> premiums, IRepository<InsuranceClaim> claims, ICustomerRepository customers, IRepository<Loan> loans)
+    public InsuranceService(IRepository<InsurancePolicy> policies, IRepository<InsurancePremium> premiums, IInsuranceClaimRepository claims, ICustomerRepository customers, IRepository<Loan> loans)
     {
         _policies = policies;
         _premiums = premiums;
@@ -177,11 +177,11 @@ public sealed class InsuranceService : IInsuranceService
             return Result<InsuranceClaim>.Failure("Claim description is required.");
         }
 
-        int claimCount = (await _claims.GetAllAsync(cancellationToken)).Count;
+        int nextClaimNumber = await _claims.GetNextClaimNumberAsync(cancellationToken);
         InsuranceClaim claim = new()
         {
             PolicyId = policy.Id,
-            ClaimNumber = "CLM-" + (claimCount + 1).ToString("D4"),
+            ClaimNumber = "CLM-" + nextClaimNumber.ToString("D4"),
             ClaimAmount = claimAmount,
             ClaimDate = DateTime.Today,
             Description = description,

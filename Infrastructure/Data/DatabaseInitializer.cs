@@ -121,6 +121,7 @@ public sealed class DatabaseInitializer
         await SeedInsurancePoliciesAsync(cancellationToken);
         await SeedInsurancePremiumsAsync(cancellationToken);
         await SeedInsuranceClaimsAsync(cancellationToken);
+        await EnsureInsuranceClaimSequenceAsync(cancellationToken);
         await SeedInstantPaymentsAsync(cancellationToken);
         await SeedPaymentLinksAsync(cancellationToken);
         await SeedMerchantDebitMandatesAsync(cancellationToken);
@@ -2138,6 +2139,20 @@ public sealed class DatabaseInitializer
             await command.ExecuteNonQueryAsync(cancellationToken);
         }
     }
+    private async Task EnsureInsuranceClaimSequenceAsync(CancellationToken cancellationToken)
+    {
+        await using SqlConnection connection = _factory.CreateConnection();
+        await connection.OpenAsync(cancellationToken);
+        await using SqlCommand command = new(
+            "IF NOT EXISTS (SELECT 1 FROM sys.sequences WHERE name = N'InsuranceClaimSeq' AND schema_id = SCHEMA_ID(N'dbo')) " +
+            "BEGIN " +
+            "DECLARE @NextClaimNumber INT = (SELECT ISNULL(MAX(TRY_CAST(SUBSTRING(ClaimNumber, 5, 10) AS INT)), 0) + 1 FROM dbo.InsuranceClaims); " +
+            "DECLARE @CreateSequenceSql NVARCHAR(MAX) = N'CREATE SEQUENCE dbo.InsuranceClaimSeq AS INT START WITH ' + CAST(@NextClaimNumber AS NVARCHAR(10)) + N' INCREMENT BY 1;'; " +
+            "EXEC sp_executesql @CreateSequenceSql; " +
+            "END;", connection);
+        await command.ExecuteNonQueryAsync(cancellationToken);
+    }
+
     private async Task SeedInstantPaymentsAsync(CancellationToken cancellationToken)
     {
         await using SqlConnection connection = _factory.CreateConnection();

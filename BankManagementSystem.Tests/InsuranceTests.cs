@@ -39,7 +39,7 @@ public class InsuranceTests
             KYCStatus = KYCStatus.Verified
         };
         List<Customer> customers = new() { customer };
-        InsuranceService service = new(new InMemoryRepository<InsurancePolicy>(policies), new InMemoryRepository<InsurancePremium>(premiums), new InMemoryRepository<InsuranceClaim>(claims), new InMemoryCustomerRepository(customers), new InMemoryRepository<Loan>(new List<Loan>()));
+        InsuranceService service = new(new InMemoryRepository<InsurancePolicy>(policies), new InMemoryRepository<InsurancePremium>(premiums), new InMemoryInsuranceClaimRepository(claims), new InMemoryCustomerRepository(customers), new InMemoryRepository<Loan>(new List<Loan>()));
         return (service, customer, premiums, claims);
     }
 

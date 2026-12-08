@@ -53,6 +53,15 @@ public abstract class SqlRepositoryBase<T> : IRepository<T> where T : BaseEntity
         return await command.ExecuteNonQueryAsync(cancellationToken);
     }
 
+    protected async Task<TScalar> ExecuteScalarAsync<TScalar>(string sql, CancellationToken cancellationToken, params SqlParameter[] parameters)
+    {
+        await using SqlConnection connection = await OpenConnectionAsync(cancellationToken);
+        await using SqlCommand command = new(sql, connection);
+        command.Parameters.AddRange(parameters);
+        object? value = await command.ExecuteScalarAsync(cancellationToken);
+        return (TScalar)Convert.ChangeType(value, typeof(TScalar));
+    }
+
     public virtual async Task<T?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
     {
         IReadOnlyList<T> result = await QueryAsync(
@@ -302,6 +311,57 @@ public sealed class SqlAccountRepository : SqlRepositoryBase<Account>, IAccountR
             $"SELECT {SelectColumns} FROM dbo.Accounts WHERE AccountNumber = @AccountNumber AND IsDeleted = 0",
             Map, cancellationToken, new SqlParameter("@AccountNumber", accountNumber.Value));
         return result.FirstOrDefault();
+    }
+}
+
+public sealed class SqlInsuranceClaimRepository : SqlRepositoryBase<InsuranceClaim>, IInsuranceClaimRepository
+{
+    public SqlInsuranceClaimRepository(string connectionString)
+    : base(connectionString)
+    {
+    }
+
+    protected override string TableName => "InsuranceClaims";
+    protected override string SelectColumns => "Id, PolicyId, ClaimNumber, ClaimAmount, ClaimDate, Description, Status, DecidedDate, CreatedAt, UpdatedAt, IsDeleted";
+    protected override string InsertSql => "INSERT INTO dbo.InsuranceClaims (Id, PolicyId, ClaimNumber, ClaimAmount, ClaimDate, Description, Status, DecidedDate, CreatedAt, UpdatedAt, IsDeleted) VALUES (@Id, @PolicyId, @ClaimNumber, @ClaimAmount, @ClaimDate, @Description, @Status, @DecidedDate, @CreatedAt, @UpdatedAt, @IsDeleted)";
+    protected override string UpdateSql => "UPDATE dbo.InsuranceClaims SET PolicyId = @PolicyId, ClaimNumber = @ClaimNumber, ClaimAmount = @ClaimAmount, ClaimDate = @ClaimDate, Description = @Description, Status = @Status, DecidedDate = @DecidedDate, UpdatedAt = @UpdatedAt WHERE Id = @Id";
+
+    protected override InsuranceClaim Map(SqlDataReader reader)
+    {
+        InsuranceClaim insuranceClaim = new()
+        {
+            Id = GetGuid(reader, "Id"),
+            PolicyId = GetGuid(reader, "PolicyId"),
+            ClaimNumber = GetString(reader, "ClaimNumber"),
+            ClaimAmount = GetDecimal(reader, "ClaimAmount"),
+            ClaimDate = GetDateTime(reader, "ClaimDate"),
+            Description = GetString(reader, "Description"),
+            Status = (InsuranceClaimStatus)GetInt32(reader, "Status"),
+            DecidedDate = GetDateTimeOrNull(reader, "DecidedDate"),
+        };
+        MapAuditFields(reader, insuranceClaim);
+        return insuranceClaim;
+    }
+
+    protected override void AddParameters(SqlCommand command, InsuranceClaim insuranceClaim)
+    {
+        command.Parameters.AddWithValue("@Id", insuranceClaim.Id);
+        command.Parameters.AddWithValue("@PolicyId", insuranceClaim.PolicyId);
+        command.Parameters.AddWithValue("@ClaimNumber", insuranceClaim.ClaimNumber);
+        command.Parameters.AddWithValue("@ClaimAmount", insuranceClaim.ClaimAmount);
+        command.Parameters.AddWithValue("@ClaimDate", insuranceClaim.ClaimDate);
+        command.Parameters.AddWithValue("@Description", insuranceClaim.Description);
+        command.Parameters.AddWithValue("@Status", (int)insuranceClaim.Status);
+        command.Parameters.AddWithValue("@DecidedDate", (object?)insuranceClaim.DecidedDate ?? DBNull.Value);
+        command.Parameters.AddWithValue("@CreatedAt", insuranceClaim.CreatedAt);
+        command.Parameters.AddWithValue("@UpdatedAt", (object?)insuranceClaim.UpdatedAt ?? DBNull.Value);
+        command.Parameters.AddWithValue("@IsDeleted", insuranceClaim.IsDeleted);
+    }
+
+    public async Task<int> GetNextClaimNumberAsync(CancellationToken cancellationToken = default)
+    {
+        int nextNumber = await ExecuteScalarAsync<int>("SELECT NEXT VALUE FOR dbo.InsuranceClaimSeq", cancellationToken);
+        return nextNumber;
     }
 }
 
@@ -2692,44 +2752,9 @@ public static class SqlRepositoryFactory
             });
     }
 
-    public static IRepository<InsuranceClaim> InsuranceClaims(string connectionString)
+    public static IInsuranceClaimRepository InsuranceClaims(string connectionString)
     {
-        return new SqlSimpleRepository<InsuranceClaim>(
-            connectionString,
-            "InsuranceClaims",
-            "Id, PolicyId, ClaimNumber, ClaimAmount, ClaimDate, Description, Status, DecidedDate, CreatedAt, UpdatedAt, IsDeleted",
-            "INSERT INTO dbo.InsuranceClaims (Id, PolicyId, ClaimNumber, ClaimAmount, ClaimDate, Description, Status, DecidedDate, CreatedAt, UpdatedAt, IsDeleted) VALUES (@Id, @PolicyId, @ClaimNumber, @ClaimAmount, @ClaimDate, @Description, @Status, @DecidedDate, @CreatedAt, @UpdatedAt, @IsDeleted)",
-            "UPDATE dbo.InsuranceClaims SET PolicyId = @PolicyId, ClaimNumber = @ClaimNumber, ClaimAmount = @ClaimAmount, ClaimDate = @ClaimDate, Description = @Description, Status = @Status, DecidedDate = @DecidedDate, UpdatedAt = @UpdatedAt WHERE Id = @Id",
-            reader =>
-            {
-                InsuranceClaim insuranceClaim = new()
-                {
-                    Id = SqlRepositoryBase<InsuranceClaim>.GetGuid(reader, "Id"),
-                    PolicyId = SqlRepositoryBase<InsuranceClaim>.GetGuid(reader, "PolicyId"),
-                    ClaimNumber = SqlRepositoryBase<InsuranceClaim>.GetString(reader, "ClaimNumber"),
-                    ClaimAmount = SqlRepositoryBase<InsuranceClaim>.GetDecimal(reader, "ClaimAmount"),
-                    ClaimDate = SqlRepositoryBase<InsuranceClaim>.GetDateTime(reader, "ClaimDate"),
-                    Description = SqlRepositoryBase<InsuranceClaim>.GetString(reader, "Description"),
-                    Status = (InsuranceClaimStatus)SqlRepositoryBase<InsuranceClaim>.GetInt32(reader, "Status"),
-                    DecidedDate = SqlRepositoryBase<InsuranceClaim>.GetDateTimeOrNull(reader, "DecidedDate"),
-                };
-                SqlRepositoryBase<InsuranceClaim>.MapAuditFields(reader, insuranceClaim);
-                return insuranceClaim;
-            },
-            (command, insuranceClaim) =>
-            {
-                command.Parameters.AddWithValue("@Id", insuranceClaim.Id);
-                command.Parameters.AddWithValue("@PolicyId", insuranceClaim.PolicyId);
-                command.Parameters.AddWithValue("@ClaimNumber", insuranceClaim.ClaimNumber);
-                command.Parameters.AddWithValue("@ClaimAmount", insuranceClaim.ClaimAmount);
-                command.Parameters.AddWithValue("@ClaimDate", insuranceClaim.ClaimDate);
-                command.Parameters.AddWithValue("@Description", insuranceClaim.Description);
-                command.Parameters.AddWithValue("@Status", (int)insuranceClaim.Status);
-                command.Parameters.AddWithValue("@DecidedDate", (object?)insuranceClaim.DecidedDate ?? DBNull.Value);
-                command.Parameters.AddWithValue("@CreatedAt", insuranceClaim.CreatedAt);
-                command.Parameters.AddWithValue("@UpdatedAt", (object?)insuranceClaim.UpdatedAt ?? DBNull.Value);
-                command.Parameters.AddWithValue("@IsDeleted", insuranceClaim.IsDeleted);
-            });
+        return new SqlInsuranceClaimRepository(connectionString);
     }
 
     public static IRepository<InstantPayment> InstantPayments(string connectionString)
@@ -4256,7 +4281,7 @@ public sealed class SqlUnitOfWork : IUnitOfWork
     public IRepository<FundTransaction> FundTransactions { get; }
     public IRepository<InsurancePolicy> InsurancePolicies { get; }
     public IRepository<InsurancePremium> InsurancePremiums { get; }
-    public IRepository<InsuranceClaim> InsuranceClaims { get; }
+    public IInsuranceClaimRepository InsuranceClaims { get; }
     public IRepository<InstantPayment> InstantPayments { get; }
     public IRepository<PaymentLink> PaymentLinks { get; }
     public IRepository<MerchantDebitMandate> MerchantDebitMandates { get; }

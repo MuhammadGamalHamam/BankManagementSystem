@@ -91,7 +91,7 @@ public static class DependencyInjection
         services.AddSingleton<IRepository<FundTransaction>>(unitOfWork.FundTransactions);
         services.AddSingleton<IRepository<InsurancePolicy>>(unitOfWork.InsurancePolicies);
         services.AddSingleton<IRepository<InsurancePremium>>(unitOfWork.InsurancePremiums);
-        services.AddSingleton<IRepository<InsuranceClaim>>(unitOfWork.InsuranceClaims);
+        services.AddSingleton<IInsuranceClaimRepository>(unitOfWork.InsuranceClaims);
         services.AddSingleton<IRepository<InstantPayment>>(unitOfWork.InstantPayments);
         services.AddSingleton<IRepository<PaymentLink>>(unitOfWork.PaymentLinks);
         services.AddSingleton<IRepository<MerchantDebitMandate>>(unitOfWork.MerchantDebitMandates);

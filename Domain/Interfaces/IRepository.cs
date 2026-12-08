@@ -33,6 +33,11 @@ public interface IAccountRepository : IRepository<Account>
     Task<Account?> GetByNumberAsync(AccountNumber accountNumber, CancellationToken cancellationToken = default);
 }
 
+public interface IInsuranceClaimRepository : IRepository<InsuranceClaim>
+{
+    Task<int> GetNextClaimNumberAsync(CancellationToken cancellationToken = default);
+}
+
 public interface IUnitOfWork : IDisposable
 {
     IRepository<Branch> Branches { get; }
@@ -110,7 +115,7 @@ public interface IUnitOfWork : IDisposable
     IRepository<FundTransaction> FundTransactions { get; }
     IRepository<InsurancePolicy> InsurancePolicies { get; }
     IRepository<InsurancePremium> InsurancePremiums { get; }
-    IRepository<InsuranceClaim> InsuranceClaims { get; }
+    IInsuranceClaimRepository InsuranceClaims { get; }
     IRepository<InstantPayment> InstantPayments { get; }
     IRepository<PaymentLink> PaymentLinks { get; }
     IRepository<MerchantDebitMandate> MerchantDebitMandates { get; }
