@@ -7,7 +7,7 @@
 
 A complete bank management system built as a .NET 11 console application in C#. It covers the full banking cycle: branches and staff, customers and accounts, deposits, withdrawals and transfers, cards and ATMs, loans and installments, term deposits, beneficiaries and standing orders, cheques and fees, customer documents and KYC reviews, interest and exchange rates, complaints and service requests, branch vaults, employee leaves and payrolls, audit logs, notifications and internal messages - plus mortgages, credit cards, investment funds, insurance, instant payments, e-wallets, cardless withdrawals, OTP codes, fraud rules, anti-money-laundering, support tickets, customer self-service, fine-grained permissions, maker-checker approvals, backups, and operation logs.
 
-> **Contact:** for any details, inquiries, consultation, the database, or any other files related to this project, contact me at Muhammad.gamal.hamam@outlook.com.
+> **Contact:** for any details, inquiries, consultation, the standalone database script, or any other files related to this project, contact me at Muhammad.gamal.hamam@outlook.com.
 
 ## Highlights
 
