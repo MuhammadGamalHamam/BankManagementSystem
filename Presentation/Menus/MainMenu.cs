@@ -80,6 +80,56 @@ public abstract class SectionMenuBase
         return false;
     }
 
+    protected static bool PrintResult<T>(Result<T> result, string successMessage, Func<T, string> details)
+    {
+        if (result.IsSuccess)
+        {
+            ConsoleHelper.PrintSuccess(successMessage);
+            if (result.Value is not null)
+            {
+                ConsoleHelper.PrintDetails(details(result.Value));
+            }
+
+            return true;
+        }
+
+        ConsoleHelper.PrintError(result.Error ?? "Operation failed.");
+        return false;
+    }
+
+    protected static bool PrintResult(Result result, string successMessage, string details)
+    {
+        if (result.IsSuccess)
+        {
+            ConsoleHelper.PrintSuccess(successMessage);
+            if (!string.IsNullOrWhiteSpace(details))
+            {
+                ConsoleHelper.PrintDetails(details);
+            }
+
+            return true;
+        }
+
+        ConsoleHelper.PrintError(result.Error ?? "Operation failed.");
+        return false;
+    }
+
+    protected static string ToReadableName(string pascalCaseName)
+    {
+        System.Text.StringBuilder readable = new();
+        for (int i = 0; i < pascalCaseName.Length; i++)
+        {
+            if (i > 0 && char.IsUpper(pascalCaseName[i]) && char.IsLower(pascalCaseName[i - 1]))
+            {
+                readable.Append(' ');
+            }
+
+            readable.Append(pascalCaseName[i]);
+        }
+
+        return readable.ToString();
+    }
+
     protected async Task LogAuditAsync(string entityName, Guid entityId, string action, string details)
     {
         await _auditService.LogAsync(CurrentUser.FullName, action, entityName, entityId.ToString(), details);
@@ -137,7 +187,7 @@ public abstract class SectionMenuBase
         }
 
         Result result = await deleteAsync(selected.Id);
-        if (PrintResult(result, $"{entityName} deleted."))
+        if (PrintResult(result, $"{ToReadableName(entityName)} deleted.", display(selected)))
         {
             await LogAuditAsync(entityName, selected.Id, "Deleted", $"Deleted {entityName} {selected.Id}.");
         }
@@ -155,7 +205,7 @@ public abstract class SectionMenuBase
         }
 
         Result result = await restoreAsync(id.Value);
-        if (PrintResult(result, $"{entityName} restored."))
+        if (PrintResult(result, $"{ToReadableName(entityName)} restored.", $"Id: {id.Value}"))
         {
             await LogAuditAsync(entityName, id.Value, "Restored", $"Restored {entityName} {id.Value}.");
         }

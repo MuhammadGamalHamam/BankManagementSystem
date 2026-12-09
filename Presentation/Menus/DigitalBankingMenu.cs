@@ -66,9 +66,9 @@ public sealed class DigitalBankingMenu : SectionMenuBase
             new("List direct debits (paged)", () => ShowListAsync("Direct Debits", () => _directDebitEntryService.ListAsync(), d => $"{d.PayeeName} - {d.Amount.Amount:0.00} - {d.Frequency} - {d.Status} - next {d.NextDebitDate:yyyy-MM-dd}")),
             new("Search direct debits", SearchDirectDebitEntryAsync),
             new("Add direct debit", AddDirectDebitEntryAsync),
-            new("View direct debit details", () => ViewEntityAsync("View Direct Debit", () => _directDebitEntryService.ListAsync(), d => $"{d.PayeeName} - {d.Amount.Amount:0.00}", "direct debit", d => { System.Console.WriteLine($"Payee: {d.PayeeName}"); System.Console.WriteLine($"Amount: {d.Amount.Amount:0.00}"); System.Console.WriteLine($"Frequency: {d.Frequency}"); System.Console.WriteLine($"Next debit date: {d.NextDebitDate:yyyy-MM-dd}"); System.Console.WriteLine($"Status: {d.Status}"); System.Console.WriteLine($"Created date: {d.CreatedDate:yyyy-MM-dd}"); })),
+            new("View direct debit details", () => ViewEntityAsync("View Direct Debit", () => _directDebitEntryService.ListAsync(), d => $"{d.PayeeName} - {d.Amount.Amount:0.00} - {d.Frequency} - {d.Status} - next {d.NextDebitDate:yyyy-MM-dd}", "direct debit", d => { System.Console.WriteLine($"Payee: {d.PayeeName}"); System.Console.WriteLine($"Amount: {d.Amount.Amount:0.00}"); System.Console.WriteLine($"Frequency: {d.Frequency}"); System.Console.WriteLine($"Next debit date: {d.NextDebitDate:yyyy-MM-dd}"); System.Console.WriteLine($"Status: {d.Status}"); System.Console.WriteLine($"Created date: {d.CreatedDate:yyyy-MM-dd}"); })),
             new("Edit direct debit", EditDirectDebitEntryAsync),
-            new("Delete direct debit", () => DeleteEntityAsync("Delete Direct Debit", () => _directDebitEntryService.ListAsync(), d => $"{d.PayeeName} - {d.Amount.Amount:0.00}", "direct debit", id => _directDebitEntryService.DeleteAsync(id), "DirectDebit")),
+            new("Delete direct debit", () => DeleteEntityAsync("Delete Direct Debit", () => _directDebitEntryService.ListAsync(), d => $"{d.PayeeName} - {d.Amount.Amount:0.00} - {d.Frequency} - {d.Status} - next {d.NextDebitDate:yyyy-MM-dd}", "direct debit", id => _directDebitEntryService.DeleteAsync(id), "DirectDebit")),
             new("Restore direct debit", () => RestoreEntityAsync("Restore Direct Debit", id => _directDebitEntryService.RestoreAsync(id), "DirectDebit")),
             new("Execute direct debit", ExecuteDirectDebitEntryAsync),
             new("Pause direct debit", () => ChangeDirectDebitEntryStatusAsync(1)),
@@ -82,7 +82,7 @@ public sealed class DigitalBankingMenu : SectionMenuBase
         ConsoleHelper.PrintHeader("Search Direct Debits");
         string term = MenuHelper.ReadRequiredText("Search term");
         IReadOnlyList<DirectDebit> debits = await _directDebitEntryService.SearchAsync(term);
-        MenuHelper.BrowsePaged(debits, d => $"{d.PayeeName} - {d.Amount.Amount:0.00} - {d.Frequency} - {d.Status}", "Search results");
+        MenuHelper.BrowsePaged(debits, d => $"{d.PayeeName} - {d.Amount.Amount:0.00} - {d.Frequency} - {d.Status} - next {d.NextDebitDate:yyyy-MM-dd}", "Search results");
         return true;
     }
 
@@ -118,7 +118,7 @@ public sealed class DigitalBankingMenu : SectionMenuBase
             CreatedDate = DateTime.UtcNow
         };
         Result<DirectDebit> result = await _directDebitEntryService.CreateAsync(debit);
-        PrintResult(result, "Direct debit added.");
+        PrintResult(result, "Direct debit added.", d => $"Payee: {d.PayeeName} - Amount: {d.Amount.Amount:0.00} {d.Amount.Currency} - Frequency: {d.Frequency} - Next debit date: {d.NextDebitDate:yyyy-MM-dd} - Status: {d.Status}");
         return true;
     }
 
@@ -126,7 +126,7 @@ public sealed class DigitalBankingMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Edit Direct Debit");
         IReadOnlyList<DirectDebit> debits = await _directDebitEntryService.ListAsync();
-        DirectDebit? selected = MenuHelper.PickPaged(debits, d => $"{d.PayeeName} - {d.Amount.Amount:0.00} - {d.Status}", "direct debit");
+        DirectDebit? selected = MenuHelper.PickPaged(debits, d => $"{d.PayeeName} - {d.Amount.Amount:0.00} - {d.Frequency} - {d.Status} - next {d.NextDebitDate:yyyy-MM-dd}", "direct debit");
         if (selected is null)
         {
             return true;
@@ -143,7 +143,7 @@ public sealed class DigitalBankingMenu : SectionMenuBase
         DateTime nextDebitDate = MenuHelper.ReadDate("Next debit date");
         selected.NextDebitDate = nextDebitDate;
         Result<DirectDebit> result = await _directDebitEntryService.UpdateAsync(selected);
-        PrintResult(result, "Direct debit updated.");
+        PrintResult(result, "Direct debit updated.", d => $"Payee: {d.PayeeName} - Amount: {d.Amount.Amount:0.00} {d.Amount.Currency} - Frequency: {d.Frequency} - Next debit date: {d.NextDebitDate:yyyy-MM-dd} - Status: {d.Status}");
         return true;
     }
 
@@ -151,14 +151,14 @@ public sealed class DigitalBankingMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Execute Direct Debit");
         IReadOnlyList<DirectDebit> debits = await _directDebitEntryService.ListAsync();
-        DirectDebit? selected = MenuHelper.PickPaged(debits, d => $"{d.PayeeName} - {d.Amount.Amount:0.00} - {d.Status} - next {d.NextDebitDate:yyyy-MM-dd}", "direct debit");
+        DirectDebit? selected = MenuHelper.PickPaged(debits, d => $"{d.PayeeName} - {d.Amount.Amount:0.00} - {d.Frequency} - {d.Status} - next {d.NextDebitDate:yyyy-MM-dd}", "direct debit");
         if (selected is null)
         {
             return true;
         }
 
         Result<DirectDebit> result = await _directDebitEntryService.ExecuteAsync(selected.Id);
-        PrintResult(result, "Direct debit executed.");
+        PrintResult(result, "Direct debit executed.", d => $"Payee: {d.PayeeName} - Amount: {d.Amount.Amount:0.00} {d.Amount.Currency} - Frequency: {d.Frequency} - Next debit date: {d.NextDebitDate:yyyy-MM-dd} - Status: {d.Status}");
         return true;
     }
 
@@ -166,7 +166,7 @@ public sealed class DigitalBankingMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader(action == 1 ? "Pause Direct Debit" : action == 2 ? "Resume Direct Debit" : "Cancel Direct Debit");
         IReadOnlyList<DirectDebit> debits = await _directDebitEntryService.ListAsync();
-        DirectDebit? selected = MenuHelper.PickPaged(debits, d => $"{d.PayeeName} - {d.Amount.Amount:0.00} - {d.Status}", "direct debit");
+        DirectDebit? selected = MenuHelper.PickPaged(debits, d => $"{d.PayeeName} - {d.Amount.Amount:0.00} - {d.Frequency} - {d.Status} - next {d.NextDebitDate:yyyy-MM-dd}", "direct debit");
         if (selected is null)
         {
             return true;
@@ -178,7 +178,13 @@ public sealed class DigitalBankingMenu : SectionMenuBase
             2 => await _directDebitEntryService.ResumeAsync(selected.Id),
             _ => await _directDebitEntryService.CancelAsync(selected.Id)
         };
-        PrintResult(result, "Direct debit status updated.");
+        string successMessage = action switch
+        {
+            1 => "Direct debit paused.",
+            2 => "Direct debit resumed.",
+            _ => "Direct debit cancelled."
+        };
+        PrintResult(result, successMessage, d => $"Payee: {d.PayeeName} - Amount: {d.Amount.Amount:0.00} {d.Amount.Currency} - Frequency: {d.Frequency} - Next debit date: {d.NextDebitDate:yyyy-MM-dd} - Status: {d.Status}");
         return true;
     }
 
@@ -189,9 +195,9 @@ public sealed class DigitalBankingMenu : SectionMenuBase
             new("List overdraft facilities (paged)", () => ShowListAsync("Overdraft Facilities", () => _overdraftFacilityService.ListAsync(), f => $"limit {f.LimitAmount:0.00} - rate {f.InterestRate:0.00} - {f.Status} - expires {f.ExpiryDate:yyyy-MM-dd}")),
             new("Search overdraft facilities", SearchOverdraftFacilityAsync),
             new("Add overdraft facility", AddOverdraftFacilityAsync),
-            new("View overdraft facility details", () => ViewEntityAsync("View Overdraft Facility", () => _overdraftFacilityService.ListAsync(), f => $"limit {f.LimitAmount:0.00} - {f.Status}", "overdraft facility", f => { System.Console.WriteLine($"Limit amount: {f.LimitAmount:0.00}"); System.Console.WriteLine($"Interest rate: {f.InterestRate:0.00}"); System.Console.WriteLine($"Start date: {f.StartDate:yyyy-MM-dd}"); System.Console.WriteLine($"Expiry date: {f.ExpiryDate:yyyy-MM-dd}"); System.Console.WriteLine($"Status: {f.Status}"); })),
+            new("View overdraft facility details", () => ViewEntityAsync("View Overdraft Facility", () => _overdraftFacilityService.ListAsync(), f => $"limit {f.LimitAmount:0.00} - rate {f.InterestRate:0.00} - {f.Status} - expires {f.ExpiryDate:yyyy-MM-dd}", "overdraft facility", f => { System.Console.WriteLine($"Limit amount: {f.LimitAmount:0.00}"); System.Console.WriteLine($"Interest rate: {f.InterestRate:0.00}"); System.Console.WriteLine($"Start date: {f.StartDate:yyyy-MM-dd}"); System.Console.WriteLine($"Expiry date: {f.ExpiryDate:yyyy-MM-dd}"); System.Console.WriteLine($"Status: {f.Status}"); })),
             new("Edit overdraft facility", EditOverdraftFacilityAsync),
-            new("Delete overdraft facility", () => DeleteEntityAsync("Delete Overdraft Facility", () => _overdraftFacilityService.ListAsync(), f => $"limit {f.LimitAmount:0.00} - {f.Status}", "overdraft facility", id => _overdraftFacilityService.DeleteAsync(id), "OverdraftFacility")),
+            new("Delete overdraft facility", () => DeleteEntityAsync("Delete Overdraft Facility", () => _overdraftFacilityService.ListAsync(), f => $"limit {f.LimitAmount:0.00} - rate {f.InterestRate:0.00} - {f.Status} - expires {f.ExpiryDate:yyyy-MM-dd}", "overdraft facility", id => _overdraftFacilityService.DeleteAsync(id), "OverdraftFacility")),
             new("Restore overdraft facility", () => RestoreEntityAsync("Restore Overdraft Facility", id => _overdraftFacilityService.RestoreAsync(id), "OverdraftFacility")),
             new("Revoke facility", () => ChangeOverdraftFacilityStatusAsync(1)),
             new("Mark expired", () => ChangeOverdraftFacilityStatusAsync(2))
@@ -203,7 +209,7 @@ public sealed class DigitalBankingMenu : SectionMenuBase
         ConsoleHelper.PrintHeader("Search Overdraft Facilities");
         string term = MenuHelper.ReadRequiredText("Search term");
         IReadOnlyList<OverdraftFacility> facilities = await _overdraftFacilityService.SearchAsync(term);
-        MenuHelper.BrowsePaged(facilities, f => $"limit {f.LimitAmount:0.00} - rate {f.InterestRate:0.00} - {f.Status}", "Search results");
+        MenuHelper.BrowsePaged(facilities, f => $"limit {f.LimitAmount:0.00} - rate {f.InterestRate:0.00} - {f.Status} - expires {f.ExpiryDate:yyyy-MM-dd}", "Search results");
         return true;
     }
 
@@ -230,7 +236,7 @@ public sealed class DigitalBankingMenu : SectionMenuBase
             Status = OverdraftFacilityStatus.Active
         };
         Result<OverdraftFacility> result = await _overdraftFacilityService.CreateAsync(facility);
-        PrintResult(result, "Overdraft facility added.");
+        PrintResult(result, "Overdraft facility added.", f => $"Limit: {f.LimitAmount:0.00} - Interest rate: {f.InterestRate:0.00} - Status: {f.Status} - Expires: {f.ExpiryDate:yyyy-MM-dd}");
         return true;
     }
 
@@ -238,7 +244,7 @@ public sealed class DigitalBankingMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Edit Overdraft Facility");
         IReadOnlyList<OverdraftFacility> facilities = await _overdraftFacilityService.ListAsync();
-        OverdraftFacility? selected = MenuHelper.PickPaged(facilities, f => $"limit {f.LimitAmount:0.00} - {f.Status}", "overdraft facility");
+        OverdraftFacility? selected = MenuHelper.PickPaged(facilities, f => $"limit {f.LimitAmount:0.00} - rate {f.InterestRate:0.00} - {f.Status} - expires {f.ExpiryDate:yyyy-MM-dd}", "overdraft facility");
         if (selected is null)
         {
             return true;
@@ -251,7 +257,7 @@ public sealed class DigitalBankingMenu : SectionMenuBase
         DateTime expiryDate = MenuHelper.ReadDate("Expiry date");
         selected.ExpiryDate = expiryDate;
         Result<OverdraftFacility> result = await _overdraftFacilityService.UpdateAsync(selected);
-        PrintResult(result, "Overdraft facility updated.");
+        PrintResult(result, "Overdraft facility updated.", f => $"Limit: {f.LimitAmount:0.00} - Interest rate: {f.InterestRate:0.00} - Status: {f.Status} - Expires: {f.ExpiryDate:yyyy-MM-dd}");
         return true;
     }
 
@@ -259,7 +265,7 @@ public sealed class DigitalBankingMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader(action == 1 ? "Revoke Overdraft Facility" : "Mark Overdraft Facility Expired");
         IReadOnlyList<OverdraftFacility> facilities = await _overdraftFacilityService.ListAsync();
-        OverdraftFacility? selected = MenuHelper.PickPaged(facilities, f => $"limit {f.LimitAmount:0.00} - {f.Status}", "overdraft facility");
+        OverdraftFacility? selected = MenuHelper.PickPaged(facilities, f => $"limit {f.LimitAmount:0.00} - rate {f.InterestRate:0.00} - {f.Status} - expires {f.ExpiryDate:yyyy-MM-dd}", "overdraft facility");
         if (selected is null)
         {
             return true;
@@ -270,7 +276,12 @@ public sealed class DigitalBankingMenu : SectionMenuBase
             1 => await _overdraftFacilityService.RevokeAsync(selected.Id),
             _ => await _overdraftFacilityService.ExpireAsync(selected.Id)
         };
-        PrintResult(result, "Overdraft facility status updated.");
+        string successMessage = action switch
+        {
+            1 => "Overdraft facility revoked.",
+            _ => "Overdraft facility marked expired."
+        };
+        PrintResult(result, successMessage, f => $"Limit: {f.LimitAmount:0.00} - Interest rate: {f.InterestRate:0.00} - Status: {f.Status} - Expires: {f.ExpiryDate:yyyy-MM-dd}");
         return true;
     }
 
@@ -281,9 +292,9 @@ public sealed class DigitalBankingMenu : SectionMenuBase
             new("List card transactions (paged)", () => ShowListAsync("Card Transactions", () => _cardTransactionService.ListAsync(), t => $"{t.MerchantName} - {t.Amount:0.00} {t.Currency} - {t.Category} - {t.Status}")),
             new("Search card transactions", SearchCardTransactionAsync),
             new("Add card transaction", AddCardTransactionAsync),
-            new("View card transaction details", () => ViewEntityAsync("View Card Transaction", () => _cardTransactionService.ListAsync(), t => $"{t.MerchantName} - {t.Amount:0.00} {t.Currency}", "card transaction", t => { System.Console.WriteLine($"Merchant: {t.MerchantName}"); System.Console.WriteLine($"Amount: {t.Amount:0.00} {t.Currency}"); System.Console.WriteLine($"Category: {t.Category}"); System.Console.WriteLine($"Status: {t.Status}"); System.Console.WriteLine($"Transaction date: {t.TransactionDate:yyyy-MM-dd HH:mm}"); System.Console.WriteLine($"Refunded date: {(t.RefundedDate.HasValue ? t.RefundedDate.Value.ToString("yyyy-MM-dd HH:mm") : "-")}"); })),
+            new("View card transaction details", () => ViewEntityAsync("View Card Transaction", () => _cardTransactionService.ListAsync(), t => $"{t.MerchantName} - {t.Amount:0.00} {t.Currency} - {t.Category} - {t.Status}", "card transaction", t => { System.Console.WriteLine($"Merchant: {t.MerchantName}"); System.Console.WriteLine($"Amount: {t.Amount:0.00} {t.Currency}"); System.Console.WriteLine($"Category: {t.Category}"); System.Console.WriteLine($"Status: {t.Status}"); System.Console.WriteLine($"Transaction date: {t.TransactionDate:yyyy-MM-dd HH:mm}"); System.Console.WriteLine($"Refunded date: {(t.RefundedDate.HasValue ? t.RefundedDate.Value.ToString("yyyy-MM-dd HH:mm") : "-")}"); })),
             new("Edit card transaction", EditCardTransactionAsync),
-            new("Delete card transaction", () => DeleteEntityAsync("Delete Card Transaction", () => _cardTransactionService.ListAsync(), t => $"{t.MerchantName} - {t.Amount:0.00} {t.Currency}", "card transaction", id => _cardTransactionService.DeleteAsync(id), "CardTransaction")),
+            new("Delete card transaction", () => DeleteEntityAsync("Delete Card Transaction", () => _cardTransactionService.ListAsync(), t => $"{t.MerchantName} - {t.Amount:0.00} {t.Currency} - {t.Category} - {t.Status}", "card transaction", id => _cardTransactionService.DeleteAsync(id), "CardTransaction")),
             new("Restore card transaction", () => RestoreEntityAsync("Restore Card Transaction", id => _cardTransactionService.RestoreAsync(id), "CardTransaction")),
             new("Refund transaction", RefundCardTransactionAsync)
         });
@@ -324,7 +335,7 @@ public sealed class DigitalBankingMenu : SectionMenuBase
             RefundedDate = null
         };
         Result<CardTransaction> result = await _cardTransactionService.CreateAsync(transaction);
-        PrintResult(result, "Card transaction added.");
+        PrintResult(result, "Card transaction added.", t => $"Merchant: {t.MerchantName} - Amount: {t.Amount:0.00} {t.Currency} - Category: {t.Category} - Status: {t.Status} - Date: {t.TransactionDate:yyyy-MM-dd HH:mm}");
         return true;
     }
 
@@ -332,7 +343,7 @@ public sealed class DigitalBankingMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Edit Card Transaction");
         IReadOnlyList<CardTransaction> transactions = await _cardTransactionService.ListAsync();
-        CardTransaction? selected = MenuHelper.PickPaged(transactions, t => $"{t.MerchantName} - {t.Amount:0.00} {t.Currency} - {t.Status}", "card transaction");
+        CardTransaction? selected = MenuHelper.PickPaged(transactions, t => $"{t.MerchantName} - {t.Amount:0.00} {t.Currency} - {t.Category} - {t.Status}", "card transaction");
         if (selected is null)
         {
             return true;
@@ -359,7 +370,7 @@ public sealed class DigitalBankingMenu : SectionMenuBase
         }
 
         Result<CardTransaction> result = await _cardTransactionService.UpdateAsync(selected);
-        PrintResult(result, "Card transaction updated.");
+        PrintResult(result, "Card transaction updated.", t => $"Merchant: {t.MerchantName} - Amount: {t.Amount:0.00} {t.Currency} - Category: {t.Category} - Status: {t.Status} - Date: {t.TransactionDate:yyyy-MM-dd HH:mm}");
         return true;
     }
 
@@ -367,14 +378,14 @@ public sealed class DigitalBankingMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Refund Card Transaction");
         IReadOnlyList<CardTransaction> transactions = await _cardTransactionService.ListAsync();
-        CardTransaction? selected = MenuHelper.PickPaged(transactions, t => $"{t.MerchantName} - {t.Amount:0.00} {t.Currency} - {t.Status}", "card transaction");
+        CardTransaction? selected = MenuHelper.PickPaged(transactions, t => $"{t.MerchantName} - {t.Amount:0.00} {t.Currency} - {t.Category} - {t.Status}", "card transaction");
         if (selected is null)
         {
             return true;
         }
 
         Result<CardTransaction> result = await _cardTransactionService.RefundAsync(selected.Id);
-        PrintResult(result, "Card transaction refunded.");
+        PrintResult(result, "Card transaction refunded.", t => $"Merchant: {t.MerchantName} - Amount: {t.Amount:0.00} {t.Currency} - Category: {t.Category} - Status: {t.Status} - Refunded date: {(t.RefundedDate.HasValue ? t.RefundedDate.Value.ToString("yyyy-MM-dd HH:mm") : "-")}");
         return true;
     }
 
@@ -385,12 +396,12 @@ public sealed class DigitalBankingMenu : SectionMenuBase
             new("List wire transfers (paged)", () => ShowListAsync("Wire Transfers", () => _wireTransferService.ListAsync(), t => $"{t.Reference} - {t.Amount.Amount:0.00} - fee {t.Fee:0.00} - {t.Status}")),
             new("Search wire transfers", SearchWireTransferAsync),
             new("Add wire transfer", AddWireTransferAsync),
-            new("View wire transfer details", () => ViewEntityAsync("View Wire Transfer", () => _wireTransferService.ListAsync(), t => $"{t.Reference} - {t.Amount.Amount:0.00}", "wire transfer", t => { System.Console.WriteLine($"Reference: {t.Reference}"); System.Console.WriteLine($"Amount: {t.Amount.Amount:0.00}"); System.Console.WriteLine($"Fee: {t.Fee:0.00}"); System.Console.WriteLine($"Status: {t.Status}"); System.Console.WriteLine($"Transfer date: {t.TransferDate:yyyy-MM-dd HH:mm}"); System.Console.WriteLine($"Value date: {t.ValueDate:yyyy-MM-dd}"); })),
+            new("View wire transfer details", () => ViewEntityAsync("View Wire Transfer", () => _wireTransferService.ListAsync(), t => $"{t.Reference} - {t.Amount.Amount:0.00} - fee {t.Fee:0.00} - {t.Status}", "wire transfer", t => { System.Console.WriteLine($"Reference: {t.Reference}"); System.Console.WriteLine($"Amount: {t.Amount.Amount:0.00}"); System.Console.WriteLine($"Fee: {t.Fee:0.00}"); System.Console.WriteLine($"Status: {t.Status}"); System.Console.WriteLine($"Transfer date: {t.TransferDate:yyyy-MM-dd HH:mm}"); System.Console.WriteLine($"Value date: {t.ValueDate:yyyy-MM-dd}"); })),
             new("Edit wire transfer", EditWireTransferAsync),
             new("Approve transfer", () => ChangeWireTransferStatusAsync(1)),
             new("Reject transfer", () => ChangeWireTransferStatusAsync(2)),
             new("Complete transfer", () => ChangeWireTransferStatusAsync(3)),
-            new("Delete wire transfer", () => DeleteEntityAsync("Delete Wire Transfer", () => _wireTransferService.ListAsync(), t => $"{t.Reference} - {t.Amount.Amount:0.00}", "wire transfer", id => _wireTransferService.DeleteAsync(id), "WireTransfer")),
+            new("Delete wire transfer", () => DeleteEntityAsync("Delete Wire Transfer", () => _wireTransferService.ListAsync(), t => $"{t.Reference} - {t.Amount.Amount:0.00} - fee {t.Fee:0.00} - {t.Status}", "wire transfer", id => _wireTransferService.DeleteAsync(id), "WireTransfer")),
             new("Restore wire transfer", () => RestoreEntityAsync("Restore Wire Transfer", id => _wireTransferService.RestoreAsync(id), "WireTransfer"))
         });
     }
@@ -438,7 +449,7 @@ public sealed class DigitalBankingMenu : SectionMenuBase
             ValueDate = valueDate
         };
         Result<WireTransfer> result = await _wireTransferService.CreateAsync(transfer);
-        PrintResult(result, "Wire transfer added.");
+        PrintResult(result, "Wire transfer added.", t => $"Reference: {t.Reference} - Amount: {t.Amount.Amount:0.00} {t.Amount.Currency} - Fee: {t.Fee:0.00} - Status: {t.Status} - Value date: {t.ValueDate:yyyy-MM-dd}");
         return true;
     }
 
@@ -446,7 +457,7 @@ public sealed class DigitalBankingMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Edit Wire Transfer");
         IReadOnlyList<WireTransfer> transfers = await _wireTransferService.ListAsync();
-        WireTransfer? selected = MenuHelper.PickPaged(transfers, t => $"{t.Reference} - {t.Amount.Amount:0.00} - {t.Status}", "wire transfer");
+        WireTransfer? selected = MenuHelper.PickPaged(transfers, t => $"{t.Reference} - {t.Amount.Amount:0.00} - fee {t.Fee:0.00} - {t.Status}", "wire transfer");
         if (selected is null)
         {
             return true;
@@ -461,7 +472,7 @@ public sealed class DigitalBankingMenu : SectionMenuBase
         }
 
         Result<WireTransfer> result = await _wireTransferService.UpdateAsync(selected);
-        PrintResult(result, "Wire transfer updated.");
+        PrintResult(result, "Wire transfer updated.", t => $"Reference: {t.Reference} - Amount: {t.Amount.Amount:0.00} {t.Amount.Currency} - Fee: {t.Fee:0.00} - Status: {t.Status} - Value date: {t.ValueDate:yyyy-MM-dd}");
         return true;
     }
 
@@ -469,7 +480,7 @@ public sealed class DigitalBankingMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Change Wire Transfer Status");
         IReadOnlyList<WireTransfer> transfers = await _wireTransferService.ListAsync();
-        WireTransfer? selected = MenuHelper.PickPaged(transfers, t => $"{t.Reference} - {t.Amount.Amount:0.00} - {t.Status}", "wire transfer");
+        WireTransfer? selected = MenuHelper.PickPaged(transfers, t => $"{t.Reference} - {t.Amount.Amount:0.00} - fee {t.Fee:0.00} - {t.Status}", "wire transfer");
         if (selected is null)
         {
             return true;
@@ -481,7 +492,13 @@ public sealed class DigitalBankingMenu : SectionMenuBase
             2 => await _wireTransferService.RejectAsync(selected.Id),
             _ => await _wireTransferService.CompleteAsync(selected.Id)
         };
-        PrintResult(result, "Wire transfer status updated.");
+        string successMessage = action switch
+        {
+            1 => "Wire transfer approved.",
+            2 => "Wire transfer rejected.",
+            _ => "Wire transfer completed."
+        };
+        PrintResult(result, successMessage, t => $"Reference: {t.Reference} - Amount: {t.Amount.Amount:0.00} {t.Amount.Currency} - Fee: {t.Fee:0.00} - Status: {t.Status} - Value date: {t.ValueDate:yyyy-MM-dd}");
         return true;
     }
 
@@ -492,12 +509,12 @@ public sealed class DigitalBankingMenu : SectionMenuBase
             new("List mobile banking sessions (paged)", () => ShowListAsync("Mobile Banking Sessions", () => _mobileBankingSessionService.ListAsync(), s => $"{s.DeviceModel} - {s.DeviceId} - {s.IpAddress} - {s.Status}")),
             new("Search mobile banking sessions", SearchMobileBankingSessionAsync),
             new("Add mobile banking session", AddMobileBankingSessionAsync),
-            new("View mobile banking session details", () => ViewEntityAsync("View Mobile Banking Session", () => _mobileBankingSessionService.ListAsync(), s => $"{s.DeviceModel} - {s.DeviceId}", "mobile banking session", s => { System.Console.WriteLine($"Device id: {s.DeviceId}"); System.Console.WriteLine($"Device model: {s.DeviceModel}"); System.Console.WriteLine($"IP address: {s.IpAddress}"); System.Console.WriteLine($"Login date: {s.LoginDate:yyyy-MM-dd HH:mm}"); System.Console.WriteLine($"Logout date: {(s.LogoutDate.HasValue ? s.LogoutDate.Value.ToString("yyyy-MM-dd HH:mm") : "-")}"); System.Console.WriteLine($"Status: {s.Status}"); })),
+            new("View mobile banking session details", () => ViewEntityAsync("View Mobile Banking Session", () => _mobileBankingSessionService.ListAsync(), s => $"{s.DeviceModel} - {s.DeviceId} - {s.IpAddress} - {s.Status}", "mobile banking session", s => { System.Console.WriteLine($"Device id: {s.DeviceId}"); System.Console.WriteLine($"Device model: {s.DeviceModel}"); System.Console.WriteLine($"IP address: {s.IpAddress}"); System.Console.WriteLine($"Login date: {s.LoginDate:yyyy-MM-dd HH:mm}"); System.Console.WriteLine($"Logout date: {(s.LogoutDate.HasValue ? s.LogoutDate.Value.ToString("yyyy-MM-dd HH:mm") : "-")}"); System.Console.WriteLine($"Status: {s.Status}"); })),
             new("Edit mobile banking session", EditMobileBankingSessionAsync),
             new("Login (new session)", LoginMobileBankingSessionAsync),
             new("Logout session", () => ChangeMobileBankingSessionStatusAsync(1)),
             new("Block session", () => ChangeMobileBankingSessionStatusAsync(2)),
-            new("Delete mobile banking session", () => DeleteEntityAsync("Delete Mobile Banking Session", () => _mobileBankingSessionService.ListAsync(), s => $"{s.DeviceModel} - {s.DeviceId}", "mobile banking session", id => _mobileBankingSessionService.DeleteAsync(id), "MobileBankingSession")),
+            new("Delete mobile banking session", () => DeleteEntityAsync("Delete Mobile Banking Session", () => _mobileBankingSessionService.ListAsync(), s => $"{s.DeviceModel} - {s.DeviceId} - {s.IpAddress} - {s.Status}", "mobile banking session", id => _mobileBankingSessionService.DeleteAsync(id), "MobileBankingSession")),
             new("Restore mobile banking session", () => RestoreEntityAsync("Restore Mobile Banking Session", id => _mobileBankingSessionService.RestoreAsync(id), "MobileBankingSession"))
         });
     }
@@ -535,7 +552,7 @@ public sealed class DigitalBankingMenu : SectionMenuBase
             Status = MobileSessionStatus.Active
         };
         Result<MobileBankingSession> result = await _mobileBankingSessionService.CreateAsync(session);
-        PrintResult(result, "Mobile banking session added.");
+        PrintResult(result, "Mobile banking session added.", s => $"Device: {s.DeviceModel} ({s.DeviceId}) - IP address: {s.IpAddress} - Login date: {s.LoginDate:yyyy-MM-dd HH:mm} - Status: {s.Status}");
         return true;
     }
 
@@ -543,7 +560,7 @@ public sealed class DigitalBankingMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Edit Mobile Banking Session");
         IReadOnlyList<MobileBankingSession> sessions = await _mobileBankingSessionService.ListAsync();
-        MobileBankingSession? selected = MenuHelper.PickPaged(sessions, s => $"{s.DeviceModel} - {s.DeviceId} - {s.Status}", "mobile banking session");
+        MobileBankingSession? selected = MenuHelper.PickPaged(sessions, s => $"{s.DeviceModel} - {s.DeviceId} - {s.IpAddress} - {s.Status}", "mobile banking session");
         if (selected is null)
         {
             return true;
@@ -568,7 +585,7 @@ public sealed class DigitalBankingMenu : SectionMenuBase
         }
 
         Result<MobileBankingSession> result = await _mobileBankingSessionService.UpdateAsync(selected);
-        PrintResult(result, "Mobile banking session updated.");
+        PrintResult(result, "Mobile banking session updated.", s => $"Device: {s.DeviceModel} ({s.DeviceId}) - IP address: {s.IpAddress} - Login date: {s.LoginDate:yyyy-MM-dd HH:mm} - Status: {s.Status}");
         return true;
     }
 
@@ -586,7 +603,7 @@ public sealed class DigitalBankingMenu : SectionMenuBase
         string deviceModel = MenuHelper.ReadRequiredText("Device model");
         string ipAddress = MenuHelper.ReadRequiredText("IP address");
         Result<MobileBankingSession> result = await _mobileBankingSessionService.LoginAsync(selected.Id, deviceId, deviceModel, ipAddress);
-        PrintResult(result, "Logged in. Previous active sessions ended.");
+        PrintResult(result, "Logged in. Previous active sessions ended.", s => $"Device: {s.DeviceModel} ({s.DeviceId}) - IP address: {s.IpAddress} - Login date: {s.LoginDate:yyyy-MM-dd HH:mm} - Status: {s.Status}");
         return true;
     }
 
@@ -594,7 +611,7 @@ public sealed class DigitalBankingMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Change Mobile Banking Session Status");
         IReadOnlyList<MobileBankingSession> sessions = await _mobileBankingSessionService.ListAsync();
-        MobileBankingSession? selected = MenuHelper.PickPaged(sessions, s => $"{s.DeviceModel} - {s.DeviceId} - {s.Status}", "mobile banking session");
+        MobileBankingSession? selected = MenuHelper.PickPaged(sessions, s => $"{s.DeviceModel} - {s.DeviceId} - {s.IpAddress} - {s.Status}", "mobile banking session");
         if (selected is null)
         {
             return true;
@@ -605,7 +622,12 @@ public sealed class DigitalBankingMenu : SectionMenuBase
             1 => await _mobileBankingSessionService.LogoutAsync(selected.Id),
             _ => await _mobileBankingSessionService.BlockAsync(selected.Id)
         };
-        PrintResult(result, "Mobile banking session status updated.");
+        string successMessage = action switch
+        {
+            1 => "Mobile banking session logged out.",
+            _ => "Mobile banking session blocked."
+        };
+        PrintResult(result, successMessage, s => $"Device: {s.DeviceModel} ({s.DeviceId}) - IP address: {s.IpAddress} - Login date: {s.LoginDate:yyyy-MM-dd HH:mm} - Status: {s.Status}");
         return true;
     }
 
@@ -616,9 +638,9 @@ public sealed class DigitalBankingMenu : SectionMenuBase
             new("List cheque books (paged)", () => ShowListAsync("Cheque Books", () => _chequeBookService.ListAsync(), c => $"{c.ChequeBookNumber} - {c.Status} - {c.StartChequeNumber} to {c.EndChequeNumber}")),
             new("Search cheque books", SearchChequeBookAsync),
             new("Add cheque book", AddChequeBookAsync),
-            new("View cheque book details", () => ViewEntityAsync("View Cheque Book", () => _chequeBookService.ListAsync(), c => $"{c.ChequeBookNumber} - {c.Status}", "cheque book", c => { System.Console.WriteLine($"Cheque book number: {c.ChequeBookNumber}"); System.Console.WriteLine($"Start cheque number: {c.StartChequeNumber}"); System.Console.WriteLine($"End cheque number: {c.EndChequeNumber}"); System.Console.WriteLine($"Cheque count: {c.EndChequeNumber - c.StartChequeNumber + 1}"); System.Console.WriteLine($"Issued date: {c.IssuedDate:yyyy-MM-dd}"); System.Console.WriteLine($"Status: {c.Status}"); })),
+            new("View cheque book details", () => ViewEntityAsync("View Cheque Book", () => _chequeBookService.ListAsync(), c => $"{c.ChequeBookNumber} - {c.Status} - {c.StartChequeNumber} to {c.EndChequeNumber}", "cheque book", c => { System.Console.WriteLine($"Cheque book number: {c.ChequeBookNumber}"); System.Console.WriteLine($"Start cheque number: {c.StartChequeNumber}"); System.Console.WriteLine($"End cheque number: {c.EndChequeNumber}"); System.Console.WriteLine($"Cheque count: {c.EndChequeNumber - c.StartChequeNumber + 1}"); System.Console.WriteLine($"Issued date: {c.IssuedDate:yyyy-MM-dd}"); System.Console.WriteLine($"Status: {c.Status}"); })),
             new("Edit cheque book", EditChequeBookAsync),
-            new("Delete cheque book", () => DeleteEntityAsync("Delete Cheque Book", () => _chequeBookService.ListAsync(), c => $"{c.ChequeBookNumber} - {c.Status}", "cheque book", id => _chequeBookService.DeleteAsync(id), "ChequeBook")),
+            new("Delete cheque book", () => DeleteEntityAsync("Delete Cheque Book", () => _chequeBookService.ListAsync(), c => $"{c.ChequeBookNumber} - {c.Status} - {c.StartChequeNumber} to {c.EndChequeNumber}", "cheque book", id => _chequeBookService.DeleteAsync(id), "ChequeBook")),
             new("Restore cheque book", () => RestoreEntityAsync("Restore Cheque Book", id => _chequeBookService.RestoreAsync(id), "ChequeBook")),
             new("Activate book", () => ChangeChequeBookStatusAsync(1)),
             new("Mark exhausted", () => ChangeChequeBookStatusAsync(2)),
@@ -659,7 +681,7 @@ public sealed class DigitalBankingMenu : SectionMenuBase
             Status = status
         };
         Result<ChequeBook> result = await _chequeBookService.CreateAsync(chequeBook);
-        PrintResult(result, "Cheque book added.");
+        PrintResult(result, "Cheque book added.", c => $"Cheque book: {c.ChequeBookNumber} - Cheques: {c.StartChequeNumber} to {c.EndChequeNumber} - Issued date: {c.IssuedDate:yyyy-MM-dd} - Status: {c.Status}");
         return true;
     }
 
@@ -667,7 +689,7 @@ public sealed class DigitalBankingMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Edit Cheque Book");
         IReadOnlyList<ChequeBook> chequeBooks = await _chequeBookService.ListAsync();
-        ChequeBook? selected = MenuHelper.PickPaged(chequeBooks, c => $"{c.ChequeBookNumber} - {c.Status}", "cheque book");
+        ChequeBook? selected = MenuHelper.PickPaged(chequeBooks, c => $"{c.ChequeBookNumber} - {c.Status} - {c.StartChequeNumber} to {c.EndChequeNumber}", "cheque book");
         if (selected is null)
         {
             return true;
@@ -698,7 +720,7 @@ public sealed class DigitalBankingMenu : SectionMenuBase
         }
 
         Result<ChequeBook> result = await _chequeBookService.UpdateAsync(selected);
-        PrintResult(result, "Cheque book updated.");
+        PrintResult(result, "Cheque book updated.", c => $"Cheque book: {c.ChequeBookNumber} - Cheques: {c.StartChequeNumber} to {c.EndChequeNumber} - Issued date: {c.IssuedDate:yyyy-MM-dd} - Status: {c.Status}");
         return true;
     }
 
@@ -706,7 +728,7 @@ public sealed class DigitalBankingMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Change Cheque Book Status");
         IReadOnlyList<ChequeBook> chequeBooks = await _chequeBookService.ListAsync();
-        ChequeBook? selected = MenuHelper.PickPaged(chequeBooks, c => $"{c.ChequeBookNumber} - {c.Status}", "cheque book");
+        ChequeBook? selected = MenuHelper.PickPaged(chequeBooks, c => $"{c.ChequeBookNumber} - {c.Status} - {c.StartChequeNumber} to {c.EndChequeNumber}", "cheque book");
         if (selected is null)
         {
             return true;
@@ -718,7 +740,13 @@ public sealed class DigitalBankingMenu : SectionMenuBase
             2 => await _chequeBookService.MarkExhaustedAsync(selected.Id),
             _ => await _chequeBookService.CancelAsync(selected.Id)
         };
-        PrintResult(result, "Cheque book status updated.");
+        string successMessage = action switch
+        {
+            1 => "Cheque book activated.",
+            2 => "Cheque book marked exhausted.",
+            _ => "Cheque book cancelled."
+        };
+        PrintResult(result, successMessage, c => $"Cheque book: {c.ChequeBookNumber} - Cheques: {c.StartChequeNumber} to {c.EndChequeNumber} - Issued date: {c.IssuedDate:yyyy-MM-dd} - Status: {c.Status}");
         return true;
     }
 
@@ -727,12 +755,12 @@ public sealed class DigitalBankingMenu : SectionMenuBase
         return new Menu("Support Tickets", "Main > Digital Banking > Support Tickets", new List<MenuItem>
         {
             new("List support tickets (paged)", () => ShowListAsync("Support Tickets", () => _supportTicketService.ListAsync(), t => $"{t.Subject} - {t.Category} - {t.Priority} - {t.Status}")),
-            new("View support ticket details", () => ViewEntityAsync("View Support Ticket", () => _supportTicketService.ListAsync(), t => $"{t.Subject} - {t.Status}", "support ticket", t => { System.Console.WriteLine($"Subject: {t.Subject}"); System.Console.WriteLine($"Category: {t.Category}"); System.Console.WriteLine($"Priority: {t.Priority}"); System.Console.WriteLine($"Status: {t.Status}"); System.Console.WriteLine($"Assigned to: {t.AssignedTo ?? "-"}"); System.Console.WriteLine($"Created date: {t.CreatedAt:yyyy-MM-dd}"); })),
+            new("View support ticket details", () => ViewEntityAsync("View Support Ticket", () => _supportTicketService.ListAsync(), t => $"{t.Subject} - {t.Category} - {t.Priority} - {t.Status}", "support ticket", t => { System.Console.WriteLine($"Subject: {t.Subject}"); System.Console.WriteLine($"Category: {t.Category}"); System.Console.WriteLine($"Priority: {t.Priority}"); System.Console.WriteLine($"Status: {t.Status}"); System.Console.WriteLine($"Assigned to: {t.AssignedTo ?? "-"}"); System.Console.WriteLine($"Created date: {t.CreatedAt:yyyy-MM-dd}"); })),
             new("Open support ticket", OpenSupportTicketAsync),
             new("Reply to support ticket", ReplySupportTicketAsync),
             new("Assign support ticket", AssignSupportTicketAsync),
             new("Close support ticket", CloseSupportTicketAsync),
-            new("Delete support ticket", () => DeleteEntityAsync("Delete Support Ticket", () => _supportTicketService.ListAsync(), t => $"{t.Subject} - {t.Status}", "support ticket", id => _supportTicketService.DeleteAsync(id), "SupportTicket")),
+            new("Delete support ticket", () => DeleteEntityAsync("Delete Support Ticket", () => _supportTicketService.ListAsync(), t => $"{t.Subject} - {t.Category} - {t.Priority} - {t.Status}", "support ticket", id => _supportTicketService.DeleteAsync(id), "SupportTicket")),
             new("Restore support ticket", () => RestoreEntityAsync("Restore Support Ticket", id => _supportTicketService.RestoreAsync(id), "SupportTicket"))
         });
     }
@@ -759,7 +787,7 @@ public sealed class DigitalBankingMenu : SectionMenuBase
             Status = SupportTicketStatus.Open
         };
         Result<SupportTicket> result = await _supportTicketService.OpenAsync(ticket);
-        PrintResult(result, "Support ticket opened.");
+        PrintResult(result, "Support ticket opened.", t => $"Subject: {t.Subject} - Category: {t.Category} - Priority: {t.Priority} - Status: {t.Status}");
         return true;
     }
 
@@ -767,7 +795,7 @@ public sealed class DigitalBankingMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Reply to Support Ticket");
         IReadOnlyList<SupportTicket> tickets = await _supportTicketService.ListAsync();
-        SupportTicket? selected = MenuHelper.PickPaged(tickets, t => $"{t.Subject} - {t.Status}", "support ticket");
+        SupportTicket? selected = MenuHelper.PickPaged(tickets, t => $"{t.Subject} - {t.Category} - {t.Priority} - {t.Status}", "support ticket");
         if (selected is null)
         {
             return true;
@@ -775,7 +803,7 @@ public sealed class DigitalBankingMenu : SectionMenuBase
 
         string text = MenuHelper.ReadRequiredText("Your reply");
         Result<SupportTicketMessage> result = await _supportTicketService.ReplyAsync(selected.Id, CurrentUser.FullName, text, true);
-        PrintResult(result, "Reply sent.");
+        PrintResult(result, "Reply sent.", m => $"Ticket: {selected.Subject} - Reply by: {m.SenderName} - Sent at: {m.SentAt:yyyy-MM-dd HH:mm} - Reply: {m.MessageText}");
         return true;
     }
 
@@ -783,7 +811,7 @@ public sealed class DigitalBankingMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Assign Support Ticket");
         IReadOnlyList<SupportTicket> tickets = await _supportTicketService.ListAsync();
-        SupportTicket? selected = MenuHelper.PickPaged(tickets, t => $"{t.Subject} - {t.Status}", "support ticket");
+        SupportTicket? selected = MenuHelper.PickPaged(tickets, t => $"{t.Subject} - {t.Category} - {t.Priority} - {t.Status}", "support ticket");
         if (selected is null)
         {
             return true;
@@ -791,7 +819,7 @@ public sealed class DigitalBankingMenu : SectionMenuBase
 
         string assignedTo = MenuHelper.ReadRequiredText("Assigned staff name");
         Result<SupportTicket> result = await _supportTicketService.AssignAsync(selected.Id, assignedTo);
-        PrintResult(result, "Support ticket assigned.");
+        PrintResult(result, "Support ticket assigned.", t => $"Subject: {t.Subject} - Assigned to: {t.AssignedTo ?? "-"} - Category: {t.Category} - Priority: {t.Priority} - Status: {t.Status}");
         return true;
     }
 
@@ -799,14 +827,14 @@ public sealed class DigitalBankingMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Close Support Ticket");
         IReadOnlyList<SupportTicket> tickets = await _supportTicketService.ListAsync();
-        SupportTicket? selected = MenuHelper.PickPaged(tickets, t => $"{t.Subject} - {t.Status}", "support ticket");
+        SupportTicket? selected = MenuHelper.PickPaged(tickets, t => $"{t.Subject} - {t.Category} - {t.Priority} - {t.Status}", "support ticket");
         if (selected is null)
         {
             return true;
         }
 
         Result<SupportTicket> result = await _supportTicketService.CloseAsync(selected.Id);
-        PrintResult(result, "Support ticket closed.");
+        PrintResult(result, "Support ticket closed.", t => $"Subject: {t.Subject} - Category: {t.Category} - Priority: {t.Priority} - Status: {t.Status}");
         return true;
     }
 }

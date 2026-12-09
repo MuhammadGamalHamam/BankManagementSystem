@@ -61,9 +61,9 @@ public sealed class SecurityMenu : SectionMenuBase
             new("List OTP codes (paged)", () => ShowListAsync("OTP Codes", () => _otpService.ListAsync(), o => $"{o.Code} - {o.Purpose} - Used: {o.IsUsed} - Expires {o.ExpiryDate:yyyy-MM-dd HH:mm}")),
             new("Search OTP codes", SearchOtpCodeAsync),
             new("Add OTP code", AddOtpCodeAsync),
-            new("View OTP code details", () => ViewEntityAsync("View OTP Code", () => _otpService.ListAsync(), o => $"{o.Code} - {o.Purpose}", "OTP code", o => { System.Console.WriteLine($"Code: {o.Code}"); System.Console.WriteLine($"Purpose: {o.Purpose}"); System.Console.WriteLine($"User id: {o.AppUserId}"); System.Console.WriteLine($"Expiry date: {o.ExpiryDate:yyyy-MM-dd HH:mm}"); System.Console.WriteLine($"Is used: {o.IsUsed}"); System.Console.WriteLine($"Attempts: {o.Attempts}"); System.Console.WriteLine($"Created date: {o.CreatedAt:yyyy-MM-dd}"); })),
+            new("View OTP code details", () => ViewEntityAsync("View OTP Code", () => _otpService.ListAsync(), o => $"{o.Code} - {o.Purpose} - Used: {o.IsUsed} - Expires {o.ExpiryDate:yyyy-MM-dd HH:mm}", "OTP code", o => { System.Console.WriteLine($"Code: {o.Code}"); System.Console.WriteLine($"Purpose: {o.Purpose}"); System.Console.WriteLine($"User id: {o.AppUserId}"); System.Console.WriteLine($"Expiry date: {o.ExpiryDate:yyyy-MM-dd HH:mm}"); System.Console.WriteLine($"Is used: {o.IsUsed}"); System.Console.WriteLine($"Attempts: {o.Attempts}"); System.Console.WriteLine($"Created date: {o.CreatedAt:yyyy-MM-dd}"); })),
             new("Edit OTP code", EditOtpCodeAsync),
-            new("Delete OTP code", () => DeleteEntityAsync("Delete OTP Code", () => _otpService.ListAsync(), o => $"{o.Code} - {o.Purpose}", "OTP code", id => _otpService.DeleteAsync(id), "OtpCode")),
+            new("Delete OTP code", () => DeleteEntityAsync("Delete OTP Code", () => _otpService.ListAsync(), o => $"{o.Code} - {o.Purpose} - Used: {o.IsUsed} - Expires {o.ExpiryDate:yyyy-MM-dd HH:mm}", "OTP code", id => _otpService.DeleteAsync(id), "OtpCode")),
             new("Restore OTP code", () => RestoreEntityAsync("Restore OTP Code", id => _otpService.RestoreAsync(id), "OtpCode")),
             new("Generate OTP code", GenerateOtpCodeAsync),
             new("Verify OTP code", VerifyOtpCodeAsync)
@@ -76,7 +76,7 @@ public sealed class SecurityMenu : SectionMenuBase
         string term = MenuHelper.ReadRequiredText("Search term");
         IReadOnlyList<OtpCode> codes = await _otpService.ListAsync();
         IReadOnlyList<OtpCode> found = codes.Where(c => c.Code.Contains(term) || c.Purpose.Contains(term, StringComparison.OrdinalIgnoreCase)).ToList();
-        MenuHelper.BrowsePaged(found, c => $"{c.Code} - {c.Purpose} - Used: {c.IsUsed}", "Search results");
+        MenuHelper.BrowsePaged(found, c => $"{c.Code} - {c.Purpose} - Used: {c.IsUsed} - Expires {c.ExpiryDate:yyyy-MM-dd HH:mm}", "Search results");
         return true;
     }
 
@@ -102,7 +102,7 @@ public sealed class SecurityMenu : SectionMenuBase
             Attempts = 0
         };
         Result<OtpCode> result = await _otpService.CreateAsync(otpCode);
-        if (PrintResult(result, "OTP code added."))
+        if (PrintResult(result, "OTP code added.", o => $"Code: {o.Code} - Purpose: {o.Purpose} - Expires: {o.ExpiryDate:yyyy-MM-dd HH:mm}"))
         {
             await LogAuditAsync("OtpCode", otpCode.Id, "Created", $"Created OTP code for purpose {purpose}.");
         }
@@ -114,7 +114,7 @@ public sealed class SecurityMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Edit OTP Code");
         IReadOnlyList<OtpCode> codes = await _otpService.ListAsync();
-        OtpCode? selected = MenuHelper.PickPaged(codes, c => $"{c.Code} - {c.Purpose}", "OTP code");
+        OtpCode? selected = MenuHelper.PickPaged(codes, c => $"{c.Code} - {c.Purpose} - Used: {c.IsUsed} - Expires {c.ExpiryDate:yyyy-MM-dd HH:mm}", "OTP code");
         if (selected is null)
         {
             return true;
@@ -133,7 +133,7 @@ public sealed class SecurityMenu : SectionMenuBase
         }
 
         Result<OtpCode> result = await _otpService.UpdateAsync(selected);
-        if (PrintResult(result, "OTP code updated."))
+        if (PrintResult(result, "OTP code updated.", o => $"Code: {o.Code} - Purpose: {o.Purpose} - Expires: {o.ExpiryDate:yyyy-MM-dd HH:mm}"))
         {
             await LogAuditAsync("OtpCode", selected.Id, "Updated", $"Updated OTP code {selected.Code}.");
         }
@@ -173,7 +173,7 @@ public sealed class SecurityMenu : SectionMenuBase
         string code = MenuHelper.ReadRequiredText("Code");
         string purpose = MenuHelper.ReadRequiredText("Purpose");
         Result<bool> result = await _otpService.VerifyAsync(userId.Value, code, purpose);
-        PrintResult(result, "OTP code verified.");
+        PrintResult(result, "OTP code verified.", _ => $"Purpose: {purpose}");
         return true;
     }
 
@@ -184,9 +184,9 @@ public sealed class SecurityMenu : SectionMenuBase
             new("List trusted devices (paged)", () => ShowListAsync("Trusted Devices", () => _trustedDeviceService.ListAsync(), d => $"{d.DeviceName} - {d.DeviceFingerprint} - Trusted: {d.IsTrusted} - Last used {d.LastUsedAt:yyyy-MM-dd}")),
             new("Search trusted devices", SearchTrustedDeviceAsync),
             new("Add trusted device", AddTrustedDeviceAsync),
-            new("View trusted device details", () => ViewEntityAsync("View Trusted Device", () => _trustedDeviceService.ListAsync(), d => $"{d.DeviceName} - {d.DeviceFingerprint}", "trusted device", d => { System.Console.WriteLine($"Device name: {d.DeviceName}"); System.Console.WriteLine($"Fingerprint: {d.DeviceFingerprint}"); System.Console.WriteLine($"User id: {d.AppUserId}"); System.Console.WriteLine($"Last used at: {d.LastUsedAt:yyyy-MM-dd HH:mm}"); System.Console.WriteLine($"Is trusted: {d.IsTrusted}"); System.Console.WriteLine($"Created date: {d.CreatedAt:yyyy-MM-dd}"); })),
+            new("View trusted device details", () => ViewEntityAsync("View Trusted Device", () => _trustedDeviceService.ListAsync(), d => $"{d.DeviceName} - {d.DeviceFingerprint} - Trusted: {d.IsTrusted} - Last used {d.LastUsedAt:yyyy-MM-dd}", "trusted device", d => { System.Console.WriteLine($"Device name: {d.DeviceName}"); System.Console.WriteLine($"Fingerprint: {d.DeviceFingerprint}"); System.Console.WriteLine($"User id: {d.AppUserId}"); System.Console.WriteLine($"Last used at: {d.LastUsedAt:yyyy-MM-dd HH:mm}"); System.Console.WriteLine($"Is trusted: {d.IsTrusted}"); System.Console.WriteLine($"Created date: {d.CreatedAt:yyyy-MM-dd}"); })),
             new("Edit trusted device", EditTrustedDeviceAsync),
-            new("Delete trusted device", () => DeleteEntityAsync("Delete Trusted Device", () => _trustedDeviceService.ListAsync(), d => $"{d.DeviceName} - {d.DeviceFingerprint}", "trusted device", id => _trustedDeviceService.DeleteAsync(id), "TrustedDevice")),
+            new("Delete trusted device", () => DeleteEntityAsync("Delete Trusted Device", () => _trustedDeviceService.ListAsync(), d => $"{d.DeviceName} - {d.DeviceFingerprint} - Trusted: {d.IsTrusted} - Last used {d.LastUsedAt:yyyy-MM-dd}", "trusted device", id => _trustedDeviceService.DeleteAsync(id), "TrustedDevice")),
             new("Restore trusted device", () => RestoreEntityAsync("Restore Trusted Device", id => _trustedDeviceService.RestoreAsync(id), "TrustedDevice")),
             new("Register device", RegisterTrustedDeviceAsync),
             new("Trust device", () => ChangeDeviceTrustAsync(true)),
@@ -200,7 +200,7 @@ public sealed class SecurityMenu : SectionMenuBase
         string term = MenuHelper.ReadRequiredText("Search term");
         IReadOnlyList<TrustedDevice> devices = await _trustedDeviceService.ListAsync();
         IReadOnlyList<TrustedDevice> found = devices.Where(d => d.DeviceName.Contains(term, StringComparison.OrdinalIgnoreCase) || d.DeviceFingerprint.Contains(term, StringComparison.OrdinalIgnoreCase)).ToList();
-        MenuHelper.BrowsePaged(found, d => $"{d.DeviceName} - {d.DeviceFingerprint} - Trusted: {d.IsTrusted}", "Search results");
+        MenuHelper.BrowsePaged(found, d => $"{d.DeviceName} - {d.DeviceFingerprint} - Trusted: {d.IsTrusted} - Last used {d.LastUsedAt:yyyy-MM-dd}", "Search results");
         return true;
     }
 
@@ -225,7 +225,7 @@ public sealed class SecurityMenu : SectionMenuBase
             IsTrusted = isTrusted
         };
         Result<TrustedDevice> result = await _trustedDeviceService.CreateAsync(device);
-        if (PrintResult(result, "Trusted device added."))
+        if (PrintResult(result, "Trusted device added.", d => $"Device: {d.DeviceName} - Fingerprint: {d.DeviceFingerprint} - Trusted: {d.IsTrusted} - Last used: {d.LastUsedAt:yyyy-MM-dd HH:mm}"))
         {
             await LogAuditAsync("TrustedDevice", device.Id, "Created", $"Created trusted device {deviceName}.");
         }
@@ -237,7 +237,7 @@ public sealed class SecurityMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Edit Trusted Device");
         IReadOnlyList<TrustedDevice> devices = await _trustedDeviceService.ListAsync();
-        TrustedDevice? selected = MenuHelper.PickPaged(devices, d => $"{d.DeviceName} - {d.DeviceFingerprint}", "trusted device");
+        TrustedDevice? selected = MenuHelper.PickPaged(devices, d => $"{d.DeviceName} - {d.DeviceFingerprint} - Trusted: {d.IsTrusted} - Last used {d.LastUsedAt:yyyy-MM-dd}", "trusted device");
         if (selected is null)
         {
             return true;
@@ -250,7 +250,7 @@ public sealed class SecurityMenu : SectionMenuBase
         }
 
         Result<TrustedDevice> result = await _trustedDeviceService.UpdateAsync(selected);
-        if (PrintResult(result, "Trusted device updated."))
+        if (PrintResult(result, "Trusted device updated.", d => $"Device: {d.DeviceName} - Fingerprint: {d.DeviceFingerprint} - Trusted: {d.IsTrusted} - Last used: {d.LastUsedAt:yyyy-MM-dd HH:mm}"))
         {
             await LogAuditAsync("TrustedDevice", selected.Id, "Updated", $"Updated trusted device {selected.DeviceName}.");
         }
@@ -270,7 +270,7 @@ public sealed class SecurityMenu : SectionMenuBase
         string deviceName = MenuHelper.ReadRequiredText("Device name");
         string fingerprint = MenuHelper.ReadRequiredText("Device fingerprint");
         Result<TrustedDevice> result = await _trustedDeviceService.RegisterAsync(userId.Value, deviceName, fingerprint);
-        PrintResult(result, "Device registered as untrusted.");
+        PrintResult(result, "Device registered as untrusted.", d => $"Device: {d.DeviceName} - Fingerprint: {d.DeviceFingerprint} - Trusted: {d.IsTrusted} - Last used: {d.LastUsedAt:yyyy-MM-dd HH:mm}");
         return true;
     }
 
@@ -278,14 +278,14 @@ public sealed class SecurityMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader(trust ? "Trust Device" : "Untrust Device");
         IReadOnlyList<TrustedDevice> devices = await _trustedDeviceService.ListAsync();
-        TrustedDevice? selected = MenuHelper.PickPaged(devices, d => $"{d.DeviceName} - {d.DeviceFingerprint}", "trusted device");
+        TrustedDevice? selected = MenuHelper.PickPaged(devices, d => $"{d.DeviceName} - {d.DeviceFingerprint} - Trusted: {d.IsTrusted} - Last used {d.LastUsedAt:yyyy-MM-dd}", "trusted device");
         if (selected is null)
         {
             return true;
         }
 
         Result result = trust ? await _trustedDeviceService.TrustAsync(selected.Id) : await _trustedDeviceService.UntrustAsync(selected.Id);
-        PrintResult(result, trust ? "Device trusted." : "Device untrusted.");
+        PrintResult(result, trust ? "Device trusted." : "Device untrusted.", $"Device: {selected.DeviceName} - Fingerprint: {selected.DeviceFingerprint}");
         return true;
     }
 
@@ -314,9 +314,9 @@ public sealed class SecurityMenu : SectionMenuBase
             new("List fraud rules (paged)", () => ShowListAsync("Fraud Rules", () => _fraudRuleService.ListAsync(), r => $"{r.RuleCode} - {r.Name} - {r.RuleType} - Active: {r.IsActive} - {r.Action}")),
             new("Search fraud rules", SearchFraudRuleAsync),
             new("Add fraud rule", AddFraudRuleAsync),
-            new("View fraud rule details", () => ViewEntityAsync("View Fraud Rule", () => _fraudRuleService.ListAsync(), r => $"{r.RuleCode} - {r.Name}", "fraud rule", r => { System.Console.WriteLine($"Rule code: {r.RuleCode}"); System.Console.WriteLine($"Name: {r.Name}"); System.Console.WriteLine($"Rule type: {r.RuleType}"); System.Console.WriteLine($"Threshold value: {r.ThresholdValue:0.00}"); System.Console.WriteLine($"Risk score: {r.RiskScore}"); System.Console.WriteLine($"Is active: {r.IsActive}"); System.Console.WriteLine($"Action: {r.Action}"); System.Console.WriteLine($"Created date: {r.CreatedAt:yyyy-MM-dd}"); })),
+            new("View fraud rule details", () => ViewEntityAsync("View Fraud Rule", () => _fraudRuleService.ListAsync(), r => $"{r.RuleCode} - {r.Name} - {r.RuleType} - Active: {r.IsActive} - {r.Action}", "fraud rule", r => { System.Console.WriteLine($"Rule code: {r.RuleCode}"); System.Console.WriteLine($"Name: {r.Name}"); System.Console.WriteLine($"Rule type: {r.RuleType}"); System.Console.WriteLine($"Threshold value: {r.ThresholdValue:0.00}"); System.Console.WriteLine($"Risk score: {r.RiskScore}"); System.Console.WriteLine($"Is active: {r.IsActive}"); System.Console.WriteLine($"Action: {r.Action}"); System.Console.WriteLine($"Created date: {r.CreatedAt:yyyy-MM-dd}"); })),
             new("Edit fraud rule", EditFraudRuleAsync),
-            new("Delete fraud rule", () => DeleteEntityAsync("Delete Fraud Rule", () => _fraudRuleService.ListAsync(), r => $"{r.RuleCode} - {r.Name}", "fraud rule", id => _fraudRuleService.DeleteAsync(id), "FraudRule")),
+            new("Delete fraud rule", () => DeleteEntityAsync("Delete Fraud Rule", () => _fraudRuleService.ListAsync(), r => $"{r.RuleCode} - {r.Name} - {r.RuleType} - Active: {r.IsActive} - {r.Action}", "fraud rule", id => _fraudRuleService.DeleteAsync(id), "FraudRule")),
             new("Restore fraud rule", () => RestoreEntityAsync("Restore Fraud Rule", id => _fraudRuleService.RestoreAsync(id), "FraudRule")),
             new("Evaluate transaction", EvaluateFraudRuleAsync)
         });
@@ -328,7 +328,7 @@ public sealed class SecurityMenu : SectionMenuBase
         string term = MenuHelper.ReadRequiredText("Search term");
         IReadOnlyList<FraudRule> rules = await _fraudRuleService.ListAsync();
         IReadOnlyList<FraudRule> found = rules.Where(r => r.RuleCode.Contains(term, StringComparison.OrdinalIgnoreCase) || r.Name.Contains(term, StringComparison.OrdinalIgnoreCase)).ToList();
-        MenuHelper.BrowsePaged(found, r => $"{r.RuleCode} - {r.Name} - {r.RuleType}", "Search results");
+        MenuHelper.BrowsePaged(found, r => $"{r.RuleCode} - {r.Name} - {r.RuleType} - Active: {r.IsActive} - {r.Action}", "Search results");
         return true;
     }
 
@@ -353,7 +353,7 @@ public sealed class SecurityMenu : SectionMenuBase
             Action = action
         };
         Result<FraudRule> result = await _fraudRuleService.CreateAsync(rule);
-        if (PrintResult(result, "Fraud rule added."))
+        if (PrintResult(result, "Fraud rule added.", r => $"Rule: {r.RuleCode} - {r.Name} - Type: {r.RuleType} - Threshold: {r.ThresholdValue:0.00} - Risk score: {r.RiskScore} - Active: {r.IsActive} - Action: {r.Action}"))
         {
             await LogAuditAsync("FraudRule", rule.Id, "Created", $"Created fraud rule {ruleCode}.");
         }
@@ -365,7 +365,7 @@ public sealed class SecurityMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Edit Fraud Rule");
         IReadOnlyList<FraudRule> rules = await _fraudRuleService.ListAsync();
-        FraudRule? selected = MenuHelper.PickPaged(rules, r => $"{r.RuleCode} - {r.Name}", "fraud rule");
+        FraudRule? selected = MenuHelper.PickPaged(rules, r => $"{r.RuleCode} - {r.Name} - {r.RuleType} - Active: {r.IsActive} - {r.Action}", "fraud rule");
         if (selected is null)
         {
             return true;
@@ -380,7 +380,7 @@ public sealed class SecurityMenu : SectionMenuBase
         selected.ThresholdValue = MenuHelper.ReadDecimalOrDefault("Threshold value", selected.ThresholdValue);
         selected.RiskScore = MenuHelper.ReadInt("Risk score (0-100)", 0, 100);
         Result<FraudRule> result = await _fraudRuleService.UpdateAsync(selected);
-        if (PrintResult(result, "Fraud rule updated."))
+        if (PrintResult(result, "Fraud rule updated.", r => $"Rule: {r.RuleCode} - {r.Name} - Type: {r.RuleType} - Threshold: {r.ThresholdValue:0.00} - Risk score: {r.RiskScore} - Active: {r.IsActive} - Action: {r.Action}"))
         {
             await LogAuditAsync("FraudRule", selected.Id, "Updated", $"Updated fraud rule {selected.RuleCode}.");
         }
@@ -413,9 +413,9 @@ public sealed class SecurityMenu : SectionMenuBase
             new("List AML alerts (paged)", () => ShowListAsync("AML Alerts", () => _amlService.ListAsync(), a => $"{a.Amount:0.00} - {a.Reason} - {a.RiskLevel} - {a.Status} - {a.DetectedDate:yyyy-MM-dd}")),
             new("Search AML alerts", SearchAmlAlertAsync),
             new("Add AML alert", AddAmlAlertAsync),
-            new("View AML alert details", () => ViewEntityAsync("View AML Alert", () => _amlService.ListAsync(), a => $"{a.Amount:0.00} - {a.Reason}", "AML alert", a => { System.Console.WriteLine($"Customer id: {a.CustomerId}"); System.Console.WriteLine($"Account id: {a.AccountId}"); System.Console.WriteLine($"Amount: {a.Amount:0.00}"); System.Console.WriteLine($"Reason: {a.Reason}"); System.Console.WriteLine($"Risk level: {a.RiskLevel}"); System.Console.WriteLine($"Status: {a.Status}"); System.Console.WriteLine($"Detected date: {a.DetectedDate:yyyy-MM-dd}"); System.Console.WriteLine($"Reviewed date: {a.ReviewedDate:yyyy-MM-dd}"); System.Console.WriteLine($"Created date: {a.CreatedAt:yyyy-MM-dd}"); })),
+            new("View AML alert details", () => ViewEntityAsync("View AML Alert", () => _amlService.ListAsync(), a => $"{a.Amount:0.00} - {a.Reason} - {a.RiskLevel} - {a.Status} - {a.DetectedDate:yyyy-MM-dd}", "AML alert", a => { System.Console.WriteLine($"Customer id: {a.CustomerId}"); System.Console.WriteLine($"Account id: {a.AccountId}"); System.Console.WriteLine($"Amount: {a.Amount:0.00}"); System.Console.WriteLine($"Reason: {a.Reason}"); System.Console.WriteLine($"Risk level: {a.RiskLevel}"); System.Console.WriteLine($"Status: {a.Status}"); System.Console.WriteLine($"Detected date: {a.DetectedDate:yyyy-MM-dd}"); System.Console.WriteLine($"Reviewed date: {a.ReviewedDate:yyyy-MM-dd}"); System.Console.WriteLine($"Created date: {a.CreatedAt:yyyy-MM-dd}"); })),
             new("Edit AML alert", EditAmlAlertAsync),
-            new("Delete AML alert", () => DeleteEntityAsync("Delete AML Alert", () => _amlService.ListAsync(), a => $"{a.Amount:0.00} - {a.Reason}", "AML alert", id => _amlService.DeleteAsync(id), "AmlAlert")),
+            new("Delete AML alert", () => DeleteEntityAsync("Delete AML Alert", () => _amlService.ListAsync(), a => $"{a.Amount:0.00} - {a.Reason} - {a.RiskLevel} - {a.Status} - {a.DetectedDate:yyyy-MM-dd}", "AML alert", id => _amlService.DeleteAsync(id), "AmlAlert")),
             new("Restore AML alert", () => RestoreEntityAsync("Restore AML Alert", id => _amlService.RestoreAsync(id), "AmlAlert")),
             new("Scan transactions for AML", ScanAmlAsync),
             new("Generate AML report", GenerateAmlReportAsync),
@@ -429,7 +429,7 @@ public sealed class SecurityMenu : SectionMenuBase
         string term = MenuHelper.ReadRequiredText("Search term");
         IReadOnlyList<AmlAlert> alerts = await _amlService.ListAsync();
         IReadOnlyList<AmlAlert> found = alerts.Where(a => a.Reason.Contains(term, StringComparison.OrdinalIgnoreCase)).ToList();
-        MenuHelper.BrowsePaged(found, a => $"{a.Amount:0.00} - {a.Reason} - {a.Status}", "Search results");
+        MenuHelper.BrowsePaged(found, a => $"{a.Amount:0.00} - {a.Reason} - {a.RiskLevel} - {a.Status} - {a.DetectedDate:yyyy-MM-dd}", "Search results");
         return true;
     }
 
@@ -458,7 +458,7 @@ public sealed class SecurityMenu : SectionMenuBase
             ReviewedDate = null
         };
         Result<AmlAlert> result = await _amlService.CreateAsync(alert);
-        if (PrintResult(result, "AML alert added."))
+        if (PrintResult(result, "AML alert added.", a => $"Amount: {a.Amount:0.00} - Reason: {a.Reason} - Risk level: {a.RiskLevel} - Status: {a.Status} - Detected: {a.DetectedDate:yyyy-MM-dd}"))
         {
             await LogAuditAsync("AmlAlert", alert.Id, "Created", $"Created AML alert for customer {customerId}.");
         }
@@ -470,7 +470,7 @@ public sealed class SecurityMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Edit AML Alert");
         IReadOnlyList<AmlAlert> alerts = await _amlService.ListAsync();
-        AmlAlert? selected = MenuHelper.PickPaged(alerts, a => $"{a.Amount:0.00} - {a.Reason}", "AML alert");
+        AmlAlert? selected = MenuHelper.PickPaged(alerts, a => $"{a.Amount:0.00} - {a.Reason} - {a.RiskLevel} - {a.Status} - {a.DetectedDate:yyyy-MM-dd}", "AML alert");
         if (selected is null)
         {
             return true;
@@ -479,7 +479,7 @@ public sealed class SecurityMenu : SectionMenuBase
         selected.Status = MenuHelper.ReadEnum<AmlAlertStatus>("Status");
         selected.ReviewedDate = DateTime.UtcNow;
         Result<AmlAlert> result = await _amlService.UpdateAsync(selected);
-        if (PrintResult(result, "AML alert updated."))
+        if (PrintResult(result, "AML alert updated.", a => $"Amount: {a.Amount:0.00} - Reason: {a.Reason} - Risk level: {a.RiskLevel} - Status: {a.Status} - Reviewed: {a.ReviewedDate:yyyy-MM-dd}"))
         {
             await LogAuditAsync("AmlAlert", selected.Id, "Updated", $"Updated AML alert {selected.Id}.");
         }
@@ -515,12 +515,12 @@ public sealed class SecurityMenu : SectionMenuBase
     {
         return new Menu("Risk Profiles", "Main > Security > Risk Profiles", new List<MenuItem>
         {
-            new("List risk profiles (paged)", () => ShowListAsync("Risk Profiles", () => _riskProfileService.ListAsync(), p => $"Customer {p.CustomerId} - {p.RiskLevel} - Score {p.Score} - Withdraw {p.DailyWithdrawalLimit:0.00} - Transfer {p.DailyTransferLimit:0.00}")),
+            new("List risk profiles (paged)", () => ShowListAsync("Risk Profiles", () => _riskProfileService.ListAsync(), p => $"{p.RiskLevel} - Score {p.Score} - Withdraw {p.DailyWithdrawalLimit:0.00} - Transfer {p.DailyTransferLimit:0.00}")),
             new("Search risk profiles", SearchRiskProfileAsync),
             new("Add risk profile", AddRiskProfileAsync),
-            new("View risk profile details", () => ViewEntityAsync("View Risk Profile", () => _riskProfileService.ListAsync(), p => $"Customer {p.CustomerId} - {p.RiskLevel}", "risk profile", p => { System.Console.WriteLine($"Customer id: {p.CustomerId}"); System.Console.WriteLine($"Risk level: {p.RiskLevel}"); System.Console.WriteLine($"Score: {p.Score}"); System.Console.WriteLine($"Daily withdrawal limit: {p.DailyWithdrawalLimit:0.00}"); System.Console.WriteLine($"Daily transfer limit: {p.DailyTransferLimit:0.00}"); System.Console.WriteLine($"Review date: {p.ReviewDate:yyyy-MM-dd}"); System.Console.WriteLine($"Created date: {p.CreatedAt:yyyy-MM-dd}"); })),
+            new("View risk profile details", () => ViewEntityAsync("View Risk Profile", () => _riskProfileService.ListAsync(), p => $"{p.RiskLevel} - Score {p.Score} - Withdraw {p.DailyWithdrawalLimit:0.00} - Transfer {p.DailyTransferLimit:0.00}", "risk profile", p => { System.Console.WriteLine($"Customer id: {p.CustomerId}"); System.Console.WriteLine($"Risk level: {p.RiskLevel}"); System.Console.WriteLine($"Score: {p.Score}"); System.Console.WriteLine($"Daily withdrawal limit: {p.DailyWithdrawalLimit:0.00}"); System.Console.WriteLine($"Daily transfer limit: {p.DailyTransferLimit:0.00}"); System.Console.WriteLine($"Review date: {p.ReviewDate:yyyy-MM-dd}"); System.Console.WriteLine($"Created date: {p.CreatedAt:yyyy-MM-dd}"); })),
             new("Edit risk profile", EditRiskProfileAsync),
-            new("Delete risk profile", () => DeleteEntityAsync("Delete Risk Profile", () => _riskProfileService.ListAsync(), p => $"Customer {p.CustomerId} - {p.RiskLevel}", "risk profile", id => _riskProfileService.DeleteAsync(id), "RiskProfile")),
+            new("Delete risk profile", () => DeleteEntityAsync("Delete Risk Profile", () => _riskProfileService.ListAsync(), p => $"{p.RiskLevel} - Score {p.Score} - Withdraw {p.DailyWithdrawalLimit:0.00} - Transfer {p.DailyTransferLimit:0.00}", "risk profile", id => _riskProfileService.DeleteAsync(id), "RiskProfile")),
             new("Restore risk profile", () => RestoreEntityAsync("Restore Risk Profile", id => _riskProfileService.RestoreAsync(id), "RiskProfile")),
             new("Assess customer risk", AssessRiskProfileAsync)
         });
@@ -532,7 +532,7 @@ public sealed class SecurityMenu : SectionMenuBase
         string term = MenuHelper.ReadRequiredText("Search term (customer id)");
         IReadOnlyList<RiskProfile> profiles = await _riskProfileService.ListAsync();
         IReadOnlyList<RiskProfile> found = profiles.Where(p => p.CustomerId.ToString().Contains(term, StringComparison.OrdinalIgnoreCase)).ToList();
-        MenuHelper.BrowsePaged(found, p => $"Customer {p.CustomerId} - {p.RiskLevel} - Score {p.Score}", "Search results");
+        MenuHelper.BrowsePaged(found, p => $"{p.RiskLevel} - Score {p.Score} - Withdraw {p.DailyWithdrawalLimit:0.00} - Transfer {p.DailyTransferLimit:0.00}", "Search results");
         return true;
     }
 
@@ -559,7 +559,7 @@ public sealed class SecurityMenu : SectionMenuBase
             ReviewDate = DateTime.Today
         };
         Result<RiskProfile> result = await _riskProfileService.CreateAsync(profile);
-        if (PrintResult(result, "Risk profile added."))
+        if (PrintResult(result, "Risk profile added.", p => $"Risk level: {p.RiskLevel} - Score: {p.Score} - Daily withdrawal limit: {p.DailyWithdrawalLimit:0.00} - Daily transfer limit: {p.DailyTransferLimit:0.00}"))
         {
             await LogAuditAsync("RiskProfile", profile.Id, "Created", $"Created risk profile for customer {customerId}.");
         }
@@ -571,7 +571,7 @@ public sealed class SecurityMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Edit Risk Profile");
         IReadOnlyList<RiskProfile> profiles = await _riskProfileService.ListAsync();
-        RiskProfile? selected = MenuHelper.PickPaged(profiles, p => $"Customer {p.CustomerId} - {p.RiskLevel}", "risk profile");
+        RiskProfile? selected = MenuHelper.PickPaged(profiles, p => $"{p.RiskLevel} - Score {p.Score} - Withdraw {p.DailyWithdrawalLimit:0.00} - Transfer {p.DailyTransferLimit:0.00}", "risk profile");
         if (selected is null)
         {
             return true;
@@ -581,7 +581,7 @@ public sealed class SecurityMenu : SectionMenuBase
         selected.DailyWithdrawalLimit = MenuHelper.ReadDecimalOrDefault("Daily withdrawal limit", selected.DailyWithdrawalLimit);
         selected.DailyTransferLimit = MenuHelper.ReadDecimalOrDefault("Daily transfer limit", selected.DailyTransferLimit);
         Result<RiskProfile> result = await _riskProfileService.UpdateAsync(selected);
-        if (PrintResult(result, "Risk profile updated."))
+        if (PrintResult(result, "Risk profile updated.", p => $"Risk level: {p.RiskLevel} - Score: {p.Score} - Daily withdrawal limit: {p.DailyWithdrawalLimit:0.00} - Daily transfer limit: {p.DailyTransferLimit:0.00}"))
         {
             await LogAuditAsync("RiskProfile", selected.Id, "Updated", $"Updated risk profile for customer {selected.CustomerId}.");
         }
@@ -617,9 +617,9 @@ public sealed class SecurityMenu : SectionMenuBase
             new("List login alerts (paged)", () => ShowListAsync("Login Alerts", () => _loginAlertService.ListAsync(), a => $"{a.DeviceName} - {a.IpAddress} - Successful: {a.WasSuccessful} - {a.Status} - {a.LoginAt:yyyy-MM-dd HH:mm}")),
             new("Search login alerts", SearchLoginAlertAsync),
             new("Add login alert", AddLoginAlertAsync),
-            new("View login alert details", () => ViewEntityAsync("View Login Alert", () => _loginAlertService.ListAsync(), a => $"{a.DeviceName} - {a.IpAddress}", "login alert", a => { System.Console.WriteLine($"User id: {a.AppUserId}"); System.Console.WriteLine($"Device name: {a.DeviceName}"); System.Console.WriteLine($"Login at: {a.LoginAt:yyyy-MM-dd HH:mm}"); System.Console.WriteLine($"IP address: {a.IpAddress}"); System.Console.WriteLine($"Was successful: {a.WasSuccessful}"); System.Console.WriteLine($"Status: {a.Status}"); System.Console.WriteLine($"Created date: {a.CreatedAt:yyyy-MM-dd}"); })),
+            new("View login alert details", () => ViewEntityAsync("View Login Alert", () => _loginAlertService.ListAsync(), a => $"{a.DeviceName} - {a.IpAddress} - Successful: {a.WasSuccessful} - {a.Status} - {a.LoginAt:yyyy-MM-dd HH:mm}", "login alert", a => { System.Console.WriteLine($"User id: {a.AppUserId}"); System.Console.WriteLine($"Device name: {a.DeviceName}"); System.Console.WriteLine($"Login at: {a.LoginAt:yyyy-MM-dd HH:mm}"); System.Console.WriteLine($"IP address: {a.IpAddress}"); System.Console.WriteLine($"Was successful: {a.WasSuccessful}"); System.Console.WriteLine($"Status: {a.Status}"); System.Console.WriteLine($"Created date: {a.CreatedAt:yyyy-MM-dd}"); })),
             new("Edit login alert", EditLoginAlertAsync),
-            new("Delete login alert", () => DeleteEntityAsync("Delete Login Alert", () => _loginAlertService.ListAsync(), a => $"{a.DeviceName} - {a.IpAddress}", "login alert", id => _loginAlertService.DeleteAsync(id), "LoginAlert")),
+            new("Delete login alert", () => DeleteEntityAsync("Delete Login Alert", () => _loginAlertService.ListAsync(), a => $"{a.DeviceName} - {a.IpAddress} - Successful: {a.WasSuccessful} - {a.Status} - {a.LoginAt:yyyy-MM-dd HH:mm}", "login alert", id => _loginAlertService.DeleteAsync(id), "LoginAlert")),
             new("Restore login alert", () => RestoreEntityAsync("Restore Login Alert", id => _loginAlertService.RestoreAsync(id), "LoginAlert")),
             new("Record login attempt", RecordLoginAlertAsync),
             new("Acknowledge login alert", AcknowledgeLoginAlertAsync)
@@ -632,7 +632,7 @@ public sealed class SecurityMenu : SectionMenuBase
         string term = MenuHelper.ReadRequiredText("Search term");
         IReadOnlyList<LoginAlert> alerts = await _loginAlertService.ListAsync();
         IReadOnlyList<LoginAlert> found = alerts.Where(a => a.DeviceName.Contains(term, StringComparison.OrdinalIgnoreCase) || a.IpAddress.Contains(term, StringComparison.OrdinalIgnoreCase)).ToList();
-        MenuHelper.BrowsePaged(found, a => $"{a.DeviceName} - {a.IpAddress} - {a.Status}", "Search results");
+        MenuHelper.BrowsePaged(found, a => $"{a.DeviceName} - {a.IpAddress} - Successful: {a.WasSuccessful} - {a.Status} - {a.LoginAt:yyyy-MM-dd HH:mm}", "Search results");
         return true;
     }
 
@@ -659,7 +659,7 @@ public sealed class SecurityMenu : SectionMenuBase
             Status = status
         };
         Result<LoginAlert> result = await _loginAlertService.CreateAsync(alert);
-        if (PrintResult(result, "Login alert added."))
+        if (PrintResult(result, "Login alert added.", a => $"Device: {a.DeviceName} - IP: {a.IpAddress} - Successful: {a.WasSuccessful} - Status: {a.Status} - Login at: {a.LoginAt:yyyy-MM-dd HH:mm}"))
         {
             await LogAuditAsync("LoginAlert", alert.Id, "Created", $"Created login alert for device {deviceName}.");
         }
@@ -671,7 +671,7 @@ public sealed class SecurityMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Edit Login Alert");
         IReadOnlyList<LoginAlert> alerts = await _loginAlertService.ListAsync();
-        LoginAlert? selected = MenuHelper.PickPaged(alerts, a => $"{a.DeviceName} - {a.IpAddress}", "login alert");
+        LoginAlert? selected = MenuHelper.PickPaged(alerts, a => $"{a.DeviceName} - {a.IpAddress} - Successful: {a.WasSuccessful} - {a.Status} - {a.LoginAt:yyyy-MM-dd HH:mm}", "login alert");
         if (selected is null)
         {
             return true;
@@ -679,7 +679,7 @@ public sealed class SecurityMenu : SectionMenuBase
 
         selected.Status = MenuHelper.ReadEnum<LoginAlertStatus>("Status");
         Result<LoginAlert> result = await _loginAlertService.UpdateAsync(selected);
-        if (PrintResult(result, "Login alert updated."))
+        if (PrintResult(result, "Login alert updated.", a => $"Device: {a.DeviceName} - IP: {a.IpAddress} - Successful: {a.WasSuccessful} - Status: {a.Status} - Login at: {a.LoginAt:yyyy-MM-dd HH:mm}"))
         {
             await LogAuditAsync("LoginAlert", selected.Id, "Updated", $"Updated login alert {selected.Id}.");
         }
@@ -700,7 +700,7 @@ public sealed class SecurityMenu : SectionMenuBase
         string ipAddress = MenuHelper.ReadRequiredText("IP address");
         bool wasSuccessful = MenuHelper.ReadInt("Was successful (1 = yes, 0 = no)", 0, 1) == 1;
         Result<LoginAlert> result = await _loginAlertService.RecordAsync(userId.Value, deviceName, ipAddress, wasSuccessful);
-        PrintResult(result, "Login attempt recorded.");
+        PrintResult(result, "Login attempt recorded.", a => $"Device: {a.DeviceName} - IP: {a.IpAddress} - Successful: {a.WasSuccessful} - Status: {a.Status} - Login at: {a.LoginAt:yyyy-MM-dd HH:mm}");
         return true;
     }
 
@@ -708,14 +708,14 @@ public sealed class SecurityMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Acknowledge Login Alert");
         IReadOnlyList<LoginAlert> alerts = await _loginAlertService.ListAsync();
-        LoginAlert? selected = MenuHelper.PickPaged(alerts, a => $"{a.DeviceName} - {a.IpAddress} - {a.Status}", "login alert");
+        LoginAlert? selected = MenuHelper.PickPaged(alerts, a => $"{a.DeviceName} - {a.IpAddress} - Successful: {a.WasSuccessful} - {a.Status} - {a.LoginAt:yyyy-MM-dd HH:mm}", "login alert");
         if (selected is null)
         {
             return true;
         }
 
         Result result = await _loginAlertService.AcknowledgeAsync(selected.Id);
-        PrintResult(result, "Login alert acknowledged.");
+        PrintResult(result, "Login alert acknowledged.", $"Device: {selected.DeviceName} - IP: {selected.IpAddress} - Successful: {selected.WasSuccessful} - Login at: {selected.LoginAt:yyyy-MM-dd HH:mm}");
         return true;
     }
 
@@ -726,8 +726,8 @@ public sealed class SecurityMenu : SectionMenuBase
             new("List permissions (paged)", () => ShowListAsync("Permissions", () => _permissionService.ListAsync(), p => $"{p.PermissionCode} - {p.Name} - Section {p.SectionKey}")),
             new("Search permissions", SearchPermissionAsync),
             new("Add permission", AddPermissionAsync),
-            new("View permission details", () => ViewEntityAsync("View Permission", () => _permissionService.ListAsync(), p => $"{p.PermissionCode} - {p.Name}", "permission", p => { System.Console.WriteLine($"Permission code: {p.PermissionCode}"); System.Console.WriteLine($"Name: {p.Name}"); System.Console.WriteLine($"Section key: {p.SectionKey}"); System.Console.WriteLine($"Description: {p.Description}"); System.Console.WriteLine($"Created date: {p.CreatedAt:yyyy-MM-dd}"); })),
-            new("Delete permission", () => DeleteEntityAsync("Delete Permission", () => _permissionService.ListAsync(), p => $"{p.PermissionCode} - {p.Name}", "permission", id => _permissionService.DeleteAsync(id), "Permission")),
+            new("View permission details", () => ViewEntityAsync("View Permission", () => _permissionService.ListAsync(), p => $"{p.PermissionCode} - {p.Name} - Section {p.SectionKey}", "permission", p => { System.Console.WriteLine($"Permission code: {p.PermissionCode}"); System.Console.WriteLine($"Name: {p.Name}"); System.Console.WriteLine($"Section key: {p.SectionKey}"); System.Console.WriteLine($"Description: {p.Description}"); System.Console.WriteLine($"Created date: {p.CreatedAt:yyyy-MM-dd}"); })),
+            new("Delete permission", () => DeleteEntityAsync("Delete Permission", () => _permissionService.ListAsync(), p => $"{p.PermissionCode} - {p.Name} - Section {p.SectionKey}", "permission", id => _permissionService.DeleteAsync(id), "Permission")),
             new("Restore permission", () => RestoreEntityAsync("Restore Permission", id => _permissionService.RestoreAsync(id), "Permission")),
             new("Check permission grant", CheckPermissionGrantAsync),
             new("Grant permission to role", GrantPermissionAsync),
@@ -761,7 +761,7 @@ public sealed class SecurityMenu : SectionMenuBase
             Description = description
         };
         Result<Permission> result = await _permissionService.CreateAsync(permission);
-        if (PrintResult(result, "Permission added."))
+        if (PrintResult(result, "Permission added.", p => $"Permission: {p.PermissionCode} - {p.Name} - Section: {p.SectionKey}"))
         {
             await LogAuditAsync("Permission", permission.Id, "Created", $"Created permission {permissionCode}.");
         }
@@ -790,8 +790,10 @@ public sealed class SecurityMenu : SectionMenuBase
             return true;
         }
 
+        IReadOnlyList<Permission> permissions = await _permissionService.ListAsync();
+        Permission? permission = permissions.FirstOrDefault(p => p.Id == permissionId.Value);
         Result<RolePermission> result = await _permissionService.GrantAsync(role, permissionId.Value);
-        PrintResult(result, "Permission granted.");
+        PrintResult(result, "Permission granted.", _ => $"Role: {role} - Permission: {permission?.PermissionCode ?? "-"} - {permission?.Name ?? "-"}");
         return true;
     }
 
@@ -805,8 +807,10 @@ public sealed class SecurityMenu : SectionMenuBase
             return true;
         }
 
+        IReadOnlyList<Permission> permissions = await _permissionService.ListAsync();
+        Permission? permission = permissions.FirstOrDefault(p => p.Id == permissionId.Value);
         Result<RolePermission> result = await _permissionService.RevokeAsync(role, permissionId.Value);
-        PrintResult(result, "Permission revoked.");
+        PrintResult(result, "Permission revoked.", _ => $"Role: {role} - Permission: {permission?.PermissionCode ?? "-"} - {permission?.Name ?? "-"}");
         return true;
     }
 
@@ -853,7 +857,7 @@ public sealed class SecurityMenu : SectionMenuBase
             IsActive = isActive
         };
         Result<ApprovalWorkflow> result = await _approvalService.CreateWorkflowAsync(workflow);
-        if (PrintResult(result, "Approval workflow added."))
+        if (PrintResult(result, "Approval workflow added.", w => $"Workflow: {w.WorkflowCode} - {w.Name} - Operation: {w.OperationType} - Required approvals: {w.RequiredApprovals} - Active: {w.IsActive}"))
         {
             await LogAuditAsync("ApprovalWorkflow", workflow.Id, "Created", $"Created approval workflow {workflowCode}.");
         }
@@ -921,7 +925,7 @@ public sealed class SecurityMenu : SectionMenuBase
             DecidedDate = null
         };
         Result<ApprovalRequest> result = await _approvalService.SubmitRequestAsync(request);
-        if (PrintResult(result, "Approval request submitted."))
+        if (PrintResult(result, "Approval request submitted.", r => $"Operation: {r.OperationType} - Entity: {r.EntityName} - Requested by: {r.RequestedBy} - Amount: {r.Amount:0.00} - Status: {r.Status}"))
         {
             await LogAuditAsync("ApprovalRequest", request.Id, "Created", $"Submitted approval request for {entityName}.");
         }
@@ -939,7 +943,14 @@ public sealed class SecurityMenu : SectionMenuBase
         }
 
         Result<ApprovalRequest> result = approve ? await _approvalService.ApproveRequestAsync(requestId.Value, CurrentUser.FullName) : await _approvalService.RejectRequestAsync(requestId.Value, CurrentUser.FullName);
-        PrintResult(result, approve ? "Request approved." : "Request rejected.");
+        int? requiredApprovals = null;
+        if (result.IsSuccess && result.Value is not null)
+        {
+            Guid workflowId = result.Value.WorkflowId;
+            IReadOnlyList<ApprovalWorkflow> workflows = await _approvalService.ListWorkflowsAsync();
+            requiredApprovals = workflows.FirstOrDefault(w => w.Id == workflowId)?.RequiredApprovals;
+        }
+        PrintResult(result, approve ? "Request approved." : "Request rejected.", r => $"Operation: {r.OperationType} - Entity: {r.EntityName} - Amount: {r.Amount:0.00} - Approvals: {r.ApprovalsCount} of {(requiredApprovals.HasValue ? requiredApprovals.Value.ToString() : "-")} - Status: {r.Status}");
         return true;
     }
 }

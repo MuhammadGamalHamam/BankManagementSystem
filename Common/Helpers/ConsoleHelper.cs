@@ -19,6 +19,11 @@ public static class ConsoleHelper
         System.Console.WriteLine($"[ERROR] {message}");
     }
 
+    public static void PrintDetails(string details)
+    {
+        System.Console.WriteLine(details);
+    }
+
     public static string ReadString(string prompt)
     {
         System.Console.Write($"{prompt}: ");

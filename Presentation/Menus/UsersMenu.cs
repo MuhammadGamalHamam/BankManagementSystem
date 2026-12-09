@@ -29,7 +29,7 @@ public sealed class UsersMenu : SectionMenuBase
         {
             new("List users (paged)", () => ShowListAsync("Users", () => _userService.ListAsync(), u => $"{u.Username} - {u.FullName} - {u.Role} - locked: {u.IsLocked}")),
             new("Add user", AddUserAsync),
-            new("View user details", () => ViewEntityAsync("View User", () => _userService.ListAsync(), u => $"{u.Username} - {u.FullName}", "user", u => { System.Console.WriteLine($"Username: {u.Username}"); System.Console.WriteLine($"Full name: {u.FullName}"); System.Console.WriteLine($"Email: {u.Email ?? "-"}"); System.Console.WriteLine($"Mobile: {u.Mobile}"); System.Console.WriteLine($"Role: {u.Role}"); System.Console.WriteLine($"Locked: {u.IsLocked}"); System.Console.WriteLine($"Last login: {u.LastLoginAt:yyyy-MM-dd HH:mm}"); })),
+            new("View user details", () => ViewEntityAsync("View User", () => _userService.ListAsync(), u => $"{u.Username} - {u.FullName} - {u.Role} - locked: {u.IsLocked}", "user", u => { System.Console.WriteLine($"Username: {u.Username}"); System.Console.WriteLine($"Full name: {u.FullName}"); System.Console.WriteLine($"Email: {u.Email ?? "-"}"); System.Console.WriteLine($"Mobile: {u.Mobile}"); System.Console.WriteLine($"Role: {u.Role}"); System.Console.WriteLine($"Locked: {u.IsLocked}"); System.Console.WriteLine($"Last login: {u.LastLoginAt:yyyy-MM-dd HH:mm}"); })),
             new("Edit user", EditUserAsync),
             new("Lock user", () => ChangeUserLockAsync(1)),
             new("Unlock user", () => ChangeUserLockAsync(2)),
@@ -58,7 +58,7 @@ public sealed class UsersMenu : SectionMenuBase
             IsLocked = false
         };
         Result<AppUser> result = await _userService.CreateAsync(user, password);
-        PrintResult(result, "User added.");
+        PrintResult(result, "User added.", u => $"Username: {u.Username} - Full name: {u.FullName} - Role: {u.Role}");
         return true;
     }
 
@@ -66,7 +66,7 @@ public sealed class UsersMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Edit User");
         IReadOnlyList<AppUser> users = await _userService.ListAsync();
-        AppUser? selected = MenuHelper.PickPaged(users, u => $"{u.Username} - {u.FullName} - {u.Role}", "user");
+        AppUser? selected = MenuHelper.PickPaged(users, u => $"{u.Username} - {u.FullName} - {u.Role} - locked: {u.IsLocked}", "user");
         if (selected is null)
         {
             return true;
@@ -91,7 +91,7 @@ public sealed class UsersMenu : SectionMenuBase
         }
 
         Result<AppUser> result = await _userService.UpdateAsync(selected);
-        PrintResult(result, "User updated.");
+        PrintResult(result, "User updated.", u => $"Username: {u.Username} - Full name: {u.FullName} - Role: {u.Role} - locked: {u.IsLocked}");
         return true;
     }
 
@@ -99,7 +99,7 @@ public sealed class UsersMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader(action == 1 ? "Lock User" : "Unlock User");
         IReadOnlyList<AppUser> users = await _userService.ListAsync();
-        AppUser? selected = MenuHelper.PickPaged(users, u => $"{u.Username} - {u.FullName} - locked: {u.IsLocked}", "user");
+        AppUser? selected = MenuHelper.PickPaged(users, u => $"{u.Username} - {u.FullName} - {u.Role} - locked: {u.IsLocked}", "user");
         if (selected is null)
         {
             return true;
@@ -108,7 +108,7 @@ public sealed class UsersMenu : SectionMenuBase
         Result<AppUser> result = action == 1
             ? await _authService.LockAsync(selected.Id)
             : await _authService.UnlockAsync(selected.Id);
-        PrintResult(result, action == 1 ? "User locked." : "User unlocked.");
+        PrintResult(result, action == 1 ? "User locked." : "User unlocked.", u => $"Username: {u.Username} - Full name: {u.FullName} - Role: {u.Role} - locked: {u.IsLocked}");
         return true;
     }
 
@@ -142,9 +142,9 @@ public sealed class UsersMenu : SectionMenuBase
             new("List messages (paged)", () => ShowListAsync("Messages", () => _messageService.ListAsync(), m => $"{m.Subject} - read: {m.IsRead} - {m.SentAt:yyyy-MM-dd HH:mm}")),
             new("Send message", SendMessageAsync),
             new("My inbox", ShowInboxAsync),
-            new("View message details", () => ViewEntityAsync("View Message", () => _messageService.ListAsync(), m => $"{m.Subject} - {m.SentAt:yyyy-MM-dd}", "message", m => { System.Console.WriteLine($"Subject: {m.Subject}"); System.Console.WriteLine($"Body: {m.Body}"); System.Console.WriteLine($"Read: {m.IsRead}"); System.Console.WriteLine($"Sent at: {m.SentAt:yyyy-MM-dd HH:mm}"); })),
+            new("View message details", () => ViewEntityAsync("View Message", () => _messageService.ListAsync(), m => $"{m.Subject} - read: {m.IsRead} - {m.SentAt:yyyy-MM-dd HH:mm}", "message", m => { System.Console.WriteLine($"Subject: {m.Subject}"); System.Console.WriteLine($"Body: {m.Body}"); System.Console.WriteLine($"Read: {m.IsRead}"); System.Console.WriteLine($"Sent at: {m.SentAt:yyyy-MM-dd HH:mm}"); })),
             new("Mark message as read", MarkMessageReadAsync),
-            new("Delete message", () => DeleteEntityAsync("Delete Message", () => _messageService.ListAsync(), m => $"{m.Subject} - {m.SentAt:yyyy-MM-dd}", "message", id => _messageService.DeleteAsync(id), "Message")),
+            new("Delete message", () => DeleteEntityAsync("Delete Message", () => _messageService.ListAsync(), m => $"{m.Subject} - read: {m.IsRead} - {m.SentAt:yyyy-MM-dd HH:mm}", "message", id => _messageService.DeleteAsync(id), "Message")),
             new("Restore message", () => RestoreEntityAsync("Restore Message", id => _messageService.RestoreAsync(id), "Message"))
         });
     }
@@ -153,7 +153,7 @@ public sealed class UsersMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Send Message");
         IReadOnlyList<AppUser> users = await _userService.ListAsync();
-        AppUser? receiver = MenuHelper.PickPaged(users, u => $"{u.Username} - {u.FullName} - {u.Role}", "user");
+        AppUser? receiver = MenuHelper.PickPaged(users, u => $"{u.Username} - {u.FullName} - {u.Role} - locked: {u.IsLocked}", "user");
         if (receiver is null)
         {
             return true;
@@ -171,7 +171,7 @@ public sealed class UsersMenu : SectionMenuBase
             SentAt = DateTime.UtcNow
         };
         Result<Message> result = await _messageService.SendAsync(message);
-        PrintResult(result, "Message sent.");
+        PrintResult(result, "Message sent.", m => $"Subject: {m.Subject} - To: {receiver.Username} ({receiver.FullName}) - Sent at: {m.SentAt:yyyy-MM-dd HH:mm}");
         return true;
     }
 
@@ -187,14 +187,14 @@ public sealed class UsersMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Mark Message as Read");
         IReadOnlyList<Message> messages = await _messageService.ListAsync();
-        Message? selected = MenuHelper.PickPaged(messages, m => $"{m.Subject} - read: {m.IsRead}", "message");
+        Message? selected = MenuHelper.PickPaged(messages, m => $"{m.Subject} - read: {m.IsRead} - {m.SentAt:yyyy-MM-dd HH:mm}", "message");
         if (selected is null)
         {
             return true;
         }
 
         Result<Message> result = await _messageService.MarkAsReadAsync(selected.Id);
-        PrintResult(result, "Message marked as read.");
+        PrintResult(result, "Message marked as read.", m => $"Subject: {m.Subject} - read: {m.IsRead} - Sent at: {m.SentAt:yyyy-MM-dd HH:mm}");
         return true;
     }
 }

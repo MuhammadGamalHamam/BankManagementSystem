@@ -52,15 +52,15 @@ public sealed class TreasuryMenu : SectionMenuBase
     {
         return new Menu("International Transfers", "Main > Treasury & International > International Transfers", new List<MenuItem>
         {
-            new("List international transfers (paged)", () => ShowListAsync("International Transfers", () => _internationalTransferService.ListAsync(), t => $"{t.BeneficiaryName} - {t.Country} - {t.Amount.Amount:0.00} {t.Currency} - {t.Status}")),
+            new("List international transfers (paged)", () => ShowListAsync("International Transfers", () => _internationalTransferService.ListAsync(), t => $"{t.BeneficiaryName} - {t.Country} - {t.Amount.Amount:0.00} {t.Currency} - Fee: {t.Fee:0.00} - {t.Status}")),
             new("Search international transfers", SearchInternationalTransferAsync),
             new("Add international transfer", AddInternationalTransferAsync),
-            new("View international transfer details", () => ViewEntityAsync("View International Transfer", () => _internationalTransferService.ListAsync(), t => $"{t.BeneficiaryName} - {t.Amount.Amount:0.00}", "international transfer", t => { System.Console.WriteLine($"Beneficiary: {t.BeneficiaryName}"); System.Console.WriteLine($"Country: {t.Country}"); System.Console.WriteLine($"SWIFT code: {t.SwiftCode}"); System.Console.WriteLine($"Currency: {t.Currency}"); System.Console.WriteLine($"Amount: {t.Amount.Amount:0.00}"); System.Console.WriteLine($"Fee: {t.Fee:0.00}"); System.Console.WriteLine($"Status: {t.Status}"); System.Console.WriteLine($"Transfer date: {t.TransferDate:yyyy-MM-dd HH:mm}"); })),
+            new("View international transfer details", () => ViewEntityAsync("View International Transfer", () => _internationalTransferService.ListAsync(), t => $"{t.BeneficiaryName} - {t.Country} - {t.Amount.Amount:0.00} {t.Currency} - Fee: {t.Fee:0.00} - {t.Status}", "international transfer", t => { System.Console.WriteLine($"Beneficiary: {t.BeneficiaryName}"); System.Console.WriteLine($"Country: {t.Country}"); System.Console.WriteLine($"SWIFT code: {t.SwiftCode}"); System.Console.WriteLine($"Currency: {t.Currency}"); System.Console.WriteLine($"Amount: {t.Amount.Amount:0.00}"); System.Console.WriteLine($"Fee: {t.Fee:0.00}"); System.Console.WriteLine($"Status: {t.Status}"); System.Console.WriteLine($"Transfer date: {t.TransferDate:yyyy-MM-dd HH:mm}"); })),
             new("Edit international transfer", EditInternationalTransferAsync),
             new("Approve international transfer", () => ChangeInternationalTransferStatusAsync(1)),
             new("Reject international transfer", () => ChangeInternationalTransferStatusAsync(2)),
             new("Complete international transfer", () => ChangeInternationalTransferStatusAsync(3)),
-            new("Delete international transfer", () => DeleteEntityAsync("Delete International Transfer", () => _internationalTransferService.ListAsync(), t => $"{t.BeneficiaryName} - {t.Amount.Amount:0.00}", "international transfer", id => _internationalTransferService.DeleteAsync(id), "InternationalTransfer")),
+            new("Delete international transfer", () => DeleteEntityAsync("Delete International Transfer", () => _internationalTransferService.ListAsync(), t => $"{t.BeneficiaryName} - {t.Country} - {t.Amount.Amount:0.00} {t.Currency} - Fee: {t.Fee:0.00} - {t.Status}", "international transfer", id => _internationalTransferService.DeleteAsync(id), "InternationalTransfer")),
             new("Restore international transfer", () => RestoreEntityAsync("Restore International Transfer", id => _internationalTransferService.RestoreAsync(id), "InternationalTransfer"))
         });
     }
@@ -70,7 +70,7 @@ public sealed class TreasuryMenu : SectionMenuBase
         ConsoleHelper.PrintHeader("Search International Transfers");
         string term = MenuHelper.ReadRequiredText("Search term");
         IReadOnlyList<InternationalTransfer> transfers = await _internationalTransferService.SearchAsync(term);
-        MenuHelper.BrowsePaged(transfers, t => $"{t.BeneficiaryName} - {t.Country} - {t.Amount.Amount:0.00} {t.Currency} - {t.Status}", "Search results");
+        MenuHelper.BrowsePaged(transfers, t => $"{t.BeneficiaryName} - {t.Country} - {t.Amount.Amount:0.00} {t.Currency} - Fee: {t.Fee:0.00} - {t.Status}", "Search results");
         return true;
     }
 
@@ -100,7 +100,7 @@ public sealed class TreasuryMenu : SectionMenuBase
             TransferDate = DateTime.UtcNow
         };
         Result<InternationalTransfer> result = await _internationalTransferService.CreateAsync(transfer);
-        PrintResult(result, "International transfer added.");
+        PrintResult(result, "International transfer added.", t => $"Beneficiary: {t.BeneficiaryName} - Country: {t.Country} - Amount: {t.Amount.Amount:0.00} {t.Currency} - Fee: {t.Fee:0.00} - Total debit: {t.Amount.Amount + t.Fee:0.00} {t.Currency} - Status: {t.Status}");
         return true;
     }
 
@@ -108,7 +108,7 @@ public sealed class TreasuryMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Edit International Transfer");
         IReadOnlyList<InternationalTransfer> transfers = await _internationalTransferService.ListAsync();
-        InternationalTransfer? selected = MenuHelper.PickPaged(transfers, t => $"{t.BeneficiaryName} - {t.Amount.Amount:0.00} {t.Currency} - {t.Status}", "international transfer");
+        InternationalTransfer? selected = MenuHelper.PickPaged(transfers, t => $"{t.BeneficiaryName} - {t.Country} - {t.Amount.Amount:0.00} {t.Currency} - Fee: {t.Fee:0.00} - {t.Status}", "international transfer");
         if (selected is null)
         {
             return true;
@@ -133,7 +133,7 @@ public sealed class TreasuryMenu : SectionMenuBase
         }
 
         Result<InternationalTransfer> result = await _internationalTransferService.UpdateAsync(selected);
-        PrintResult(result, "International transfer updated.");
+        PrintResult(result, "International transfer updated.", t => $"Beneficiary: {t.BeneficiaryName} - Country: {t.Country} - Amount: {t.Amount.Amount:0.00} {t.Currency} - Fee: {t.Fee:0.00} - Status: {t.Status}");
         return true;
     }
 
@@ -141,7 +141,7 @@ public sealed class TreasuryMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Change International Transfer Status");
         IReadOnlyList<InternationalTransfer> transfers = await _internationalTransferService.ListAsync();
-        InternationalTransfer? selected = MenuHelper.PickPaged(transfers, t => $"{t.BeneficiaryName} - {t.Amount.Amount:0.00} {t.Currency} - {t.Status}", "international transfer");
+        InternationalTransfer? selected = MenuHelper.PickPaged(transfers, t => $"{t.BeneficiaryName} - {t.Country} - {t.Amount.Amount:0.00} {t.Currency} - Fee: {t.Fee:0.00} - {t.Status}", "international transfer");
         if (selected is null)
         {
             return true;
@@ -153,7 +153,13 @@ public sealed class TreasuryMenu : SectionMenuBase
             2 => await _internationalTransferService.RejectAsync(selected.Id),
             _ => await _internationalTransferService.CompleteAsync(selected.Id)
         };
-        PrintResult(result, "International transfer status updated.");
+        string actionName = action switch
+        {
+            1 => "approved",
+            2 => "rejected",
+            _ => "completed"
+        };
+        PrintResult(result, $"International transfer {actionName}.", t => $"Beneficiary: {t.BeneficiaryName} - Country: {t.Country} - Amount: {t.Amount.Amount:0.00} {t.Currency} - Fee: {t.Fee:0.00} - Status: {t.Status}");
         return true;
     }
 
@@ -164,9 +170,9 @@ public sealed class TreasuryMenu : SectionMenuBase
             new("List interest rate tiers (paged)", () => ShowListAsync("Interest Rate Tiers", () => _rateTierService.ListAsync(), t => $"{t.AccountType} - {t.MinBalance:0.00} to {(t.MaxBalance.HasValue ? t.MaxBalance.Value.ToString("0.00") : "-")} - rate {t.Rate:0.00} - active: {t.IsActive}")),
             new("Search interest rate tiers", SearchRateTierAsync),
             new("Add interest rate tier", AddRateTierAsync),
-            new("View interest rate tier details", () => ViewEntityAsync("View Interest Rate Tier", () => _rateTierService.ListAsync(), t => $"{t.AccountType} - {t.Rate:0.00}", "interest rate tier", t => { System.Console.WriteLine($"Account type: {t.AccountType}"); System.Console.WriteLine($"Min balance: {t.MinBalance:0.00}"); System.Console.WriteLine($"Max balance: {(t.MaxBalance.HasValue ? t.MaxBalance.Value.ToString("0.00") : "-")}"); System.Console.WriteLine($"Rate: {t.Rate:0.00}"); System.Console.WriteLine($"Effective from: {t.EffectiveFrom:yyyy-MM-dd}"); System.Console.WriteLine($"Effective to: {t.EffectiveTo:yyyy-MM-dd}"); System.Console.WriteLine($"Active: {t.IsActive}"); })),
+            new("View interest rate tier details", () => ViewEntityAsync("View Interest Rate Tier", () => _rateTierService.ListAsync(), t => $"{t.AccountType} - {t.MinBalance:0.00} to {(t.MaxBalance.HasValue ? t.MaxBalance.Value.ToString("0.00") : "-")} - rate {t.Rate:0.00} - active: {t.IsActive}", "interest rate tier", t => { System.Console.WriteLine($"Account type: {t.AccountType}"); System.Console.WriteLine($"Min balance: {t.MinBalance:0.00}"); System.Console.WriteLine($"Max balance: {(t.MaxBalance.HasValue ? t.MaxBalance.Value.ToString("0.00") : "-")}"); System.Console.WriteLine($"Rate: {t.Rate:0.00}"); System.Console.WriteLine($"Effective from: {t.EffectiveFrom:yyyy-MM-dd}"); System.Console.WriteLine($"Effective to: {t.EffectiveTo:yyyy-MM-dd}"); System.Console.WriteLine($"Active: {t.IsActive}"); })),
             new("Edit interest rate tier", EditRateTierAsync),
-            new("Delete interest rate tier", () => DeleteEntityAsync("Delete Interest Rate Tier", () => _rateTierService.ListAsync(), t => $"{t.AccountType} - {t.Rate:0.00}", "interest rate tier", id => _rateTierService.DeleteAsync(id), "InterestRateTier")),
+            new("Delete interest rate tier", () => DeleteEntityAsync("Delete Interest Rate Tier", () => _rateTierService.ListAsync(), t => $"{t.AccountType} - {t.MinBalance:0.00} to {(t.MaxBalance.HasValue ? t.MaxBalance.Value.ToString("0.00") : "-")} - rate {t.Rate:0.00} - active: {t.IsActive}", "interest rate tier", id => _rateTierService.DeleteAsync(id), "InterestRateTier")),
             new("Restore interest rate tier", () => RestoreEntityAsync("Restore Interest Rate Tier", id => _rateTierService.RestoreAsync(id), "InterestRateTier"))
         });
     }
@@ -176,7 +182,7 @@ public sealed class TreasuryMenu : SectionMenuBase
         ConsoleHelper.PrintHeader("Search Interest Rate Tiers");
         string term = MenuHelper.ReadRequiredText("Search term");
         IReadOnlyList<InterestRateTier> tiers = await _rateTierService.SearchAsync(term);
-        MenuHelper.BrowsePaged(tiers, t => $"{t.AccountType} - {t.MinBalance:0.00} to {(t.MaxBalance.HasValue ? t.MaxBalance.Value.ToString("0.00") : "-")} - rate {t.Rate:0.00}", "Search results");
+        MenuHelper.BrowsePaged(tiers, t => $"{t.AccountType} - {t.MinBalance:0.00} to {(t.MaxBalance.HasValue ? t.MaxBalance.Value.ToString("0.00") : "-")} - rate {t.Rate:0.00} - active: {t.IsActive}", "Search results");
         return true;
     }
 
@@ -200,7 +206,7 @@ public sealed class TreasuryMenu : SectionMenuBase
             IsActive = true
         };
         Result<InterestRateTier> result = await _rateTierService.CreateAsync(tier);
-        PrintResult(result, "Interest rate tier added.");
+        PrintResult(result, "Interest rate tier added.", t => $"Account type: {t.AccountType} - Balance: {t.MinBalance:0.00} to {(t.MaxBalance.HasValue ? t.MaxBalance.Value.ToString("0.00") : "-")} - Rate: {t.Rate:0.00} - Effective: {t.EffectiveFrom:yyyy-MM-dd} to {(t.EffectiveTo.HasValue ? t.EffectiveTo.Value.ToString("yyyy-MM-dd") : "-")} - Active: {t.IsActive}");
         return true;
     }
 
@@ -208,7 +214,7 @@ public sealed class TreasuryMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Edit Interest Rate Tier");
         IReadOnlyList<InterestRateTier> tiers = await _rateTierService.ListAsync();
-        InterestRateTier? selected = MenuHelper.PickPaged(tiers, t => $"{t.AccountType} - {t.Rate:0.00}", "interest rate tier");
+        InterestRateTier? selected = MenuHelper.PickPaged(tiers, t => $"{t.AccountType} - {t.MinBalance:0.00} to {(t.MaxBalance.HasValue ? t.MaxBalance.Value.ToString("0.00") : "-")} - rate {t.Rate:0.00} - active: {t.IsActive}", "interest rate tier");
         if (selected is null)
         {
             return true;
@@ -219,7 +225,7 @@ public sealed class TreasuryMenu : SectionMenuBase
         decimal rate = MenuHelper.ReadDecimalOrDefault("Rate", selected.Rate);
         selected.Rate = rate;
         Result<InterestRateTier> result = await _rateTierService.UpdateAsync(selected);
-        PrintResult(result, "Interest rate tier updated.");
+        PrintResult(result, "Interest rate tier updated.", t => $"Account type: {t.AccountType} - Balance: {t.MinBalance:0.00} to {(t.MaxBalance.HasValue ? t.MaxBalance.Value.ToString("0.00") : "-")} - Rate: {t.Rate:0.00} - Effective: {t.EffectiveFrom:yyyy-MM-dd} to {(t.EffectiveTo.HasValue ? t.EffectiveTo.Value.ToString("yyyy-MM-dd") : "-")} - Active: {t.IsActive}");
         return true;
     }
 
@@ -227,12 +233,12 @@ public sealed class TreasuryMenu : SectionMenuBase
     {
         return new Menu("Interest Rate Changes", "Main > Treasury & International > Interest Rate Changes", new List<MenuItem>
         {
-            new("List interest rate changes (paged)", () => ShowListAsync("Interest Rate Changes", () => _interestRateChangeService.ListAsync(), c => $"{c.RateType} - {c.OldRate:0.00} to {c.NewRate:0.00} - effective {c.EffectiveDate:yyyy-MM-dd}")),
+            new("List interest rate changes (paged)", () => ShowListAsync("Interest Rate Changes", () => _interestRateChangeService.ListAsync(), c => $"{c.RateType} - {c.OldRate:0.00} to {c.NewRate:0.00} - effective {c.EffectiveDate:yyyy-MM-dd} - {c.Reason}")),
             new("Search interest rate changes", SearchInterestRateChangeAsync),
             new("Add interest rate change", AddInterestRateChangeAsync),
-            new("View interest rate change details", () => ViewEntityAsync("View Interest Rate Change", () => _interestRateChangeService.ListAsync(), c => $"{c.RateType} - {c.OldRate:0.00} to {c.NewRate:0.00}", "interest rate change", c => { System.Console.WriteLine($"Rate type: {c.RateType}"); System.Console.WriteLine($"Old rate: {c.OldRate:0.00}"); System.Console.WriteLine($"New rate: {c.NewRate:0.00}"); System.Console.WriteLine($"Effective date: {c.EffectiveDate:yyyy-MM-dd}"); System.Console.WriteLine($"Changed by: {c.ChangedBy}"); System.Console.WriteLine($"Reason: {c.Reason}"); })),
+            new("View interest rate change details", () => ViewEntityAsync("View Interest Rate Change", () => _interestRateChangeService.ListAsync(), c => $"{c.RateType} - {c.OldRate:0.00} to {c.NewRate:0.00} - effective {c.EffectiveDate:yyyy-MM-dd} - {c.Reason}", "interest rate change", c => { System.Console.WriteLine($"Rate type: {c.RateType}"); System.Console.WriteLine($"Old rate: {c.OldRate:0.00}"); System.Console.WriteLine($"New rate: {c.NewRate:0.00}"); System.Console.WriteLine($"Effective date: {c.EffectiveDate:yyyy-MM-dd}"); System.Console.WriteLine($"Changed by: {c.ChangedBy}"); System.Console.WriteLine($"Reason: {c.Reason}"); })),
             new("Edit interest rate change", EditInterestRateChangeAsync),
-            new("Delete interest rate change", () => DeleteEntityAsync("Delete Interest Rate Change", () => _interestRateChangeService.ListAsync(), c => $"{c.RateType} - {c.OldRate:0.00} to {c.NewRate:0.00}", "interest rate change", id => _interestRateChangeService.DeleteAsync(id), "InterestRateChange")),
+            new("Delete interest rate change", () => DeleteEntityAsync("Delete Interest Rate Change", () => _interestRateChangeService.ListAsync(), c => $"{c.RateType} - {c.OldRate:0.00} to {c.NewRate:0.00} - effective {c.EffectiveDate:yyyy-MM-dd} - {c.Reason}", "interest rate change", id => _interestRateChangeService.DeleteAsync(id), "InterestRateChange")),
             new("Restore interest rate change", () => RestoreEntityAsync("Restore Interest Rate Change", id => _interestRateChangeService.RestoreAsync(id), "InterestRateChange"))
         });
     }
@@ -242,7 +248,7 @@ public sealed class TreasuryMenu : SectionMenuBase
         ConsoleHelper.PrintHeader("Search Interest Rate Changes");
         string term = MenuHelper.ReadRequiredText("Search term");
         IReadOnlyList<InterestRateChange> changes = await _interestRateChangeService.SearchAsync(term);
-        MenuHelper.BrowsePaged(changes, c => $"{c.RateType} - {c.OldRate:0.00} to {c.NewRate:0.00} - {c.Reason}", "Search results");
+        MenuHelper.BrowsePaged(changes, c => $"{c.RateType} - {c.OldRate:0.00} to {c.NewRate:0.00} - effective {c.EffectiveDate:yyyy-MM-dd} - {c.Reason}", "Search results");
         return true;
     }
 
@@ -271,7 +277,7 @@ public sealed class TreasuryMenu : SectionMenuBase
             Reason = reason
         };
         Result<InterestRateChange> result = await _interestRateChangeService.CreateAsync(change);
-        PrintResult(result, "Interest rate change added.");
+        PrintResult(result, "Interest rate change added.", c => $"Rate type: {c.RateType} - Old rate: {c.OldRate:0.00} - New rate: {c.NewRate:0.00} - Effective date: {c.EffectiveDate:yyyy-MM-dd} - Reason: {c.Reason}");
         return true;
     }
 
@@ -279,7 +285,7 @@ public sealed class TreasuryMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Edit Interest Rate Change");
         IReadOnlyList<InterestRateChange> changes = await _interestRateChangeService.ListAsync();
-        InterestRateChange? selected = MenuHelper.PickPaged(changes, c => $"{c.RateType} - {c.OldRate:0.00} to {c.NewRate:0.00}", "interest rate change");
+        InterestRateChange? selected = MenuHelper.PickPaged(changes, c => $"{c.RateType} - {c.OldRate:0.00} to {c.NewRate:0.00} - effective {c.EffectiveDate:yyyy-MM-dd} - {c.Reason}", "interest rate change");
         if (selected is null)
         {
             return true;
@@ -302,7 +308,7 @@ public sealed class TreasuryMenu : SectionMenuBase
         }
 
         Result<InterestRateChange> result = await _interestRateChangeService.UpdateAsync(selected);
-        PrintResult(result, "Interest rate change updated.");
+        PrintResult(result, "Interest rate change updated.", c => $"Rate type: {c.RateType} - Old rate: {c.OldRate:0.00} - New rate: {c.NewRate:0.00} - Effective date: {c.EffectiveDate:yyyy-MM-dd} - Reason: {c.Reason}");
         return true;
     }
 
@@ -313,11 +319,11 @@ public sealed class TreasuryMenu : SectionMenuBase
             new("List tracking events (paged)", () => ShowListAsync("Transfer Tracking Events", () => _transferTrackingService.ListAsync(), e => $"{e.EventStatus} - {e.Location} - {e.EventDate:yyyy-MM-dd HH:mm}")),
             new("Search tracking events", SearchTransferTrackingEventAsync),
             new("Add tracking event", AddTransferTrackingEventAsync),
-            new("View tracking event details", () => ViewEntityAsync("View Tracking Event", () => _transferTrackingService.ListAsync(), e => $"{e.EventStatus} - {e.Location}", "tracking event", e => { System.Console.WriteLine($"Status: {e.EventStatus}"); System.Console.WriteLine($"Location: {e.Location}"); System.Console.WriteLine($"Event date: {e.EventDate:yyyy-MM-dd HH:mm}"); System.Console.WriteLine($"Notes: {e.Notes ?? "-"}"); })),
+            new("View tracking event details", () => ViewEntityAsync("View Tracking Event", () => _transferTrackingService.ListAsync(), e => $"{e.EventStatus} - {e.Location} - {e.EventDate:yyyy-MM-dd HH:mm}", "tracking event", e => { System.Console.WriteLine($"Status: {e.EventStatus}"); System.Console.WriteLine($"Location: {e.Location}"); System.Console.WriteLine($"Event date: {e.EventDate:yyyy-MM-dd HH:mm}"); System.Console.WriteLine($"Notes: {e.Notes ?? "-"}"); })),
             new("Edit tracking event", EditTransferTrackingEventAsync),
             new("Add event to transfer", AddTransferTrackingEventToTransferAsync),
             new("View transfer timeline", ViewTransferTimelineAsync),
-            new("Delete tracking event", () => DeleteEntityAsync("Delete Tracking Event", () => _transferTrackingService.ListAsync(), e => $"{e.EventStatus} - {e.Location}", "tracking event", id => _transferTrackingService.DeleteAsync(id), "TransferTrackingEvent")),
+            new("Delete tracking event", () => DeleteEntityAsync("Delete Tracking Event", () => _transferTrackingService.ListAsync(), e => $"{e.EventStatus} - {e.Location} - {e.EventDate:yyyy-MM-dd HH:mm}", "tracking event", id => _transferTrackingService.DeleteAsync(id), "TransferTrackingEvent")),
             new("Restore tracking event", () => RestoreEntityAsync("Restore Tracking Event", id => _transferTrackingService.RestoreAsync(id), "TransferTrackingEvent"))
         });
     }
@@ -327,7 +333,7 @@ public sealed class TreasuryMenu : SectionMenuBase
         ConsoleHelper.PrintHeader("Search Tracking Events");
         string term = MenuHelper.ReadRequiredText("Search term");
         IReadOnlyList<TransferTrackingEvent> events = await _transferTrackingService.SearchAsync(term);
-        MenuHelper.BrowsePaged(events, e => $"{e.EventStatus} - {e.Location} - {e.EventDate:yyyy-MM-dd}", "Search results");
+        MenuHelper.BrowsePaged(events, e => $"{e.EventStatus} - {e.Location} - {e.EventDate:yyyy-MM-dd HH:mm}", "Search results");
         return true;
     }
 
@@ -335,7 +341,7 @@ public sealed class TreasuryMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Add Tracking Event");
         IReadOnlyList<InternationalTransfer> transfers = await _internationalTransferService.ListAsync();
-        InternationalTransfer? transfer = MenuHelper.PickPaged(transfers, t => $"{t.BeneficiaryName} - {t.Country} - {t.Amount.Amount:0.00}", "international transfer");
+        InternationalTransfer? transfer = MenuHelper.PickPaged(transfers, t => $"{t.BeneficiaryName} - {t.Country} - {t.Amount.Amount:0.00} {t.Currency} - Fee: {t.Fee:0.00} - {t.Status}", "international transfer");
         if (transfer is null)
         {
             return true;
@@ -354,7 +360,7 @@ public sealed class TreasuryMenu : SectionMenuBase
             Notes = notes
         };
         Result<TransferTrackingEvent> result = await _transferTrackingService.CreateAsync(trackingEvent);
-        PrintResult(result, "Tracking event added.");
+        PrintResult(result, "Tracking event added.", e => $"Transfer: {transfer.BeneficiaryName} - {transfer.Country} - Status: {e.EventStatus} - Location: {e.Location} - Event date: {e.EventDate:yyyy-MM-dd HH:mm} - Notes: {e.Notes ?? "-"}");
         return true;
     }
 
@@ -362,7 +368,7 @@ public sealed class TreasuryMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Edit Tracking Event");
         IReadOnlyList<TransferTrackingEvent> events = await _transferTrackingService.ListAsync();
-        TransferTrackingEvent? selected = MenuHelper.PickPaged(events, e => $"{e.EventStatus} - {e.Location} - {e.EventDate:yyyy-MM-dd}", "tracking event");
+        TransferTrackingEvent? selected = MenuHelper.PickPaged(events, e => $"{e.EventStatus} - {e.Location} - {e.EventDate:yyyy-MM-dd HH:mm}", "tracking event");
         if (selected is null)
         {
             return true;
@@ -385,7 +391,7 @@ public sealed class TreasuryMenu : SectionMenuBase
         DateTime eventDate = MenuHelper.ReadDateTime("Event date");
         selected.EventDate = eventDate;
         Result<TransferTrackingEvent> result = await _transferTrackingService.UpdateAsync(selected);
-        PrintResult(result, "Tracking event updated.");
+        PrintResult(result, "Tracking event updated.", e => $"Status: {e.EventStatus} - Location: {e.Location} - Event date: {e.EventDate:yyyy-MM-dd HH:mm} - Notes: {e.Notes ?? "-"}");
         return true;
     }
 
@@ -393,7 +399,7 @@ public sealed class TreasuryMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Add Event to Transfer");
         IReadOnlyList<InternationalTransfer> transfers = await _internationalTransferService.ListAsync();
-        InternationalTransfer? transfer = MenuHelper.PickPaged(transfers, t => $"{t.BeneficiaryName} - {t.Country} - {t.Amount.Amount:0.00}", "international transfer");
+        InternationalTransfer? transfer = MenuHelper.PickPaged(transfers, t => $"{t.BeneficiaryName} - {t.Country} - {t.Amount.Amount:0.00} {t.Currency} - Fee: {t.Fee:0.00} - {t.Status}", "international transfer");
         if (transfer is null)
         {
             return true;
@@ -402,7 +408,7 @@ public sealed class TreasuryMenu : SectionMenuBase
         TransferTrackingStatus status = MenuHelper.ReadEnum<TransferTrackingStatus>("Status");
         string location = MenuHelper.ReadRequiredText("Location");
         Result<TransferTrackingEvent> result = await _transferTrackingService.AddEventAsync(transfer.Id, status, location);
-        PrintResult(result, "Tracking event added.");
+        PrintResult(result, "Tracking event added to transfer.", e => $"Transfer: {transfer.BeneficiaryName} - {transfer.Country} - Status: {e.EventStatus} - Location: {e.Location} - Event date: {e.EventDate:yyyy-MM-dd HH:mm}");
         return true;
     }
 
@@ -410,14 +416,14 @@ public sealed class TreasuryMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Transfer Timeline");
         IReadOnlyList<InternationalTransfer> transfers = await _internationalTransferService.ListAsync();
-        InternationalTransfer? transfer = MenuHelper.PickPaged(transfers, t => $"{t.BeneficiaryName} - {t.Country} - {t.Amount.Amount:0.00}", "international transfer");
+        InternationalTransfer? transfer = MenuHelper.PickPaged(transfers, t => $"{t.BeneficiaryName} - {t.Country} - {t.Amount.Amount:0.00} {t.Currency} - Fee: {t.Fee:0.00} - {t.Status}", "international transfer");
         if (transfer is null)
         {
             return true;
         }
 
         IReadOnlyList<TransferTrackingEvent> timeline = await _transferTrackingService.GetTimelineAsync(transfer.Id);
-        MenuHelper.BrowsePaged(timeline, e => $"{e.EventDate:yyyy-MM-dd HH:mm} - {e.EventStatus} - {e.Location}", "Transfer timeline");
+        MenuHelper.BrowsePaged(timeline, e => $"{e.EventStatus} - {e.Location} - {e.EventDate:yyyy-MM-dd HH:mm}", "Transfer timeline");
         return true;
     }
 }

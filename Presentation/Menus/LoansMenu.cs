@@ -49,10 +49,10 @@ public sealed class LoansMenu : SectionMenuBase
             new("List loans (paged)", () => ShowListAsync("Loans", () => _loanService.ListAsync(), l => $"{l.LoanType} - {l.Amount:0.00} - {l.Status} - installment {l.MonthlyInstallment:0.00}")),
             new("List loans by customer", ListLoansByCustomerAsync),
             new("Apply for loan", ApplyLoanAsync),
-            new("View loan details", () => ViewEntityAsync("View Loan", () => _loanService.ListAsync(), l => $"{l.LoanType} - {l.Amount:0.00}", "loan", PrintLoanDetails)),
+            new("View loan details", () => ViewEntityAsync("View Loan", () => _loanService.ListAsync(), l => $"{l.LoanType} - {l.Amount:0.00} - {l.Status} - installment {l.MonthlyInstallment:0.00}", "loan", PrintLoanDetails)),
             new("Approve loan", () => ChangeLoanStatusAsync(1)),
             new("Reject loan", () => ChangeLoanStatusAsync(2)),
-            new("Delete loan", () => DeleteEntityAsync("Delete Loan", () => _loanService.ListAsync(), l => $"{l.LoanType} - {l.Amount:0.00}", "loan", id => _loanService.DeleteAsync(id), "Loan")),
+            new("Delete loan", () => DeleteEntityAsync("Delete Loan", () => _loanService.ListAsync(), l => $"{l.LoanType} - {l.Amount:0.00} - {l.Status} - installment {l.MonthlyInstallment:0.00}", "loan", id => _loanService.DeleteAsync(id), "Loan")),
             new("Restore loan", () => RestoreEntityAsync("Restore Loan", id => _loanService.RestoreAsync(id), "Loan")),
             new("Loan payments", () => RunSubmenuAsync(BuildLoanPaymentsMenu())),
             new("Loan collaterals", () => RunSubmenuAsync(BuildCollateralsMenu())),
@@ -86,7 +86,7 @@ public sealed class LoansMenu : SectionMenuBase
         }
 
         IReadOnlyList<Loan> loans = await _loanService.ListByCustomerAsync(selected.Id);
-        MenuHelper.BrowsePaged(loans, l => $"{l.LoanType} - {l.Amount:0.00} - {l.Status}", "Customer loans");
+        MenuHelper.BrowsePaged(loans, l => $"{l.LoanType} - {l.Amount:0.00} - {l.Status} - installment {l.MonthlyInstallment:0.00}", "Customer loans");
         return true;
     }
 
@@ -122,7 +122,8 @@ public sealed class LoansMenu : SectionMenuBase
             Status = LoanStatus.Pending
         };
         Result<Loan> result = await _loanService.ApplyAsync(loan);
-        if (PrintResult(result, $"Loan application submitted. Monthly installment: {result.Value?.MonthlyInstallment:0.00}."))
+        if (PrintResult(result, $"Loan application submitted. Monthly installment: {result.Value?.MonthlyInstallment:0.00}.",
+            l => $"Loan type: {l.LoanType} - Amount: {l.Amount:0.00} - Status: {l.Status}"))
         {
             await LogAuditAsync("Loan", result.Value!.Id, "Created", $"Loan application {result.Value.Amount:0.00} for customer {customer.FullName}.");
         }
@@ -134,7 +135,7 @@ public sealed class LoansMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Change Loan Status");
         IReadOnlyList<Loan> loans = await _loanService.ListAsync();
-        Loan? selected = MenuHelper.PickPaged(loans, l => $"{l.LoanType} - {l.Amount:0.00} - {l.Status}", "loan");
+        Loan? selected = MenuHelper.PickPaged(loans, l => $"{l.LoanType} - {l.Amount:0.00} - {l.Status} - installment {l.MonthlyInstallment:0.00}", "loan");
         if (selected is null)
         {
             return true;
@@ -143,7 +144,8 @@ public sealed class LoansMenu : SectionMenuBase
         Result<Loan> result = action == 1
             ? await _loanService.ApproveAsync(selected.Id)
             : await _loanService.RejectAsync(selected.Id);
-        PrintResult(result, "Loan status updated.");
+        PrintResult(result, action == 1 ? "Loan approved." : "Loan rejected.",
+            l => $"Loan type: {l.LoanType} - Amount: {l.Amount:0.00} - Status: {l.Status} - Monthly installment: {l.MonthlyInstallment:0.00}");
         return true;
     }
 
@@ -177,7 +179,8 @@ public sealed class LoansMenu : SectionMenuBase
 
         decimal amount = MenuHelper.ReadDecimal("Amount");
         Result<LoanPayment> result = await _loanService.PayInstallmentAsync(selected.Id, amount);
-        PrintResult(result, "Installment payment recorded.");
+        PrintResult(result, "Installment payment recorded.",
+            p => $"Paid amount: {amount:0.00} - Total paid: {p.PaidAmount:0.00} - Remaining: {p.Amount - p.PaidAmount:0.00} - Due date: {p.DueDate:yyyy-MM-dd} - Status: {p.Status}");
         return true;
     }
 
@@ -188,11 +191,11 @@ public sealed class LoansMenu : SectionMenuBase
             new("List loan collaterals (paged)", () => ShowListAsync("Loan Collaterals", () => _collateralService.ListAsync(), c => $"{c.CollateralType} - {c.EstimatedValue:0.00} - {c.Status}")),
             new("Search loan collaterals", SearchCollateralAsync),
             new("Add loan collateral", AddCollateralAsync),
-            new("View loan collateral details", () => ViewEntityAsync("View Loan Collateral", () => _collateralService.ListAsync(), c => $"{c.CollateralType} - {c.EstimatedValue:0.00}", "loan collateral", c => { System.Console.WriteLine($"Type: {c.CollateralType}"); System.Console.WriteLine($"Description: {c.Description}"); System.Console.WriteLine($"Estimated value: {c.EstimatedValue:0.00}"); System.Console.WriteLine($"Status: {c.Status}"); })),
+            new("View loan collateral details", () => ViewEntityAsync("View Loan Collateral", () => _collateralService.ListAsync(), c => $"{c.CollateralType} - {c.EstimatedValue:0.00} - {c.Status}", "loan collateral", c => { System.Console.WriteLine($"Type: {c.CollateralType}"); System.Console.WriteLine($"Description: {c.Description}"); System.Console.WriteLine($"Estimated value: {c.EstimatedValue:0.00}"); System.Console.WriteLine($"Status: {c.Status}"); })),
             new("Edit loan collateral", EditCollateralAsync),
             new("Release collateral", () => ChangeCollateralStatusAsync(1)),
             new("Seize collateral", () => ChangeCollateralStatusAsync(2)),
-            new("Delete loan collateral", () => DeleteEntityAsync("Delete Loan Collateral", () => _collateralService.ListAsync(), c => $"{c.CollateralType} - {c.EstimatedValue:0.00}", "loan collateral", id => _collateralService.DeleteAsync(id), "LoanCollateral")),
+            new("Delete loan collateral", () => DeleteEntityAsync("Delete Loan Collateral", () => _collateralService.ListAsync(), c => $"{c.CollateralType} - {c.EstimatedValue:0.00} - {c.Status}", "loan collateral", id => _collateralService.DeleteAsync(id), "LoanCollateral")),
             new("Restore loan collateral", () => RestoreEntityAsync("Restore Loan Collateral", id => _collateralService.RestoreAsync(id), "LoanCollateral"))
         });
     }
@@ -210,7 +213,7 @@ public sealed class LoansMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Add Loan Collateral");
         IReadOnlyList<Loan> loans = await _loanService.ListAsync();
-        Loan? loan = MenuHelper.PickPaged(loans, l => $"{l.LoanType} - {l.Amount:0.00} - {l.Status}", "loan");
+        Loan? loan = MenuHelper.PickPaged(loans, l => $"{l.LoanType} - {l.Amount:0.00} - {l.Status} - installment {l.MonthlyInstallment:0.00}", "loan");
         if (loan is null)
         {
             return true;
@@ -228,7 +231,8 @@ public sealed class LoansMenu : SectionMenuBase
             Status = CollateralStatus.Active
         };
         Result<LoanCollateral> result = await _collateralService.CreateAsync(collateral);
-        PrintResult(result, "Loan collateral added.");
+        PrintResult(result, "Loan collateral added.",
+            c => $"Collateral type: {c.CollateralType} - Estimated value: {c.EstimatedValue:0.00} - Status: {c.Status} - Description: {c.Description}");
         return true;
     }
 
@@ -236,7 +240,7 @@ public sealed class LoansMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Edit Loan Collateral");
         IReadOnlyList<LoanCollateral> collaterals = await _collateralService.ListAsync();
-        LoanCollateral? selected = MenuHelper.PickPaged(collaterals, c => $"{c.CollateralType} - {c.EstimatedValue:0.00}", "loan collateral");
+        LoanCollateral? selected = MenuHelper.PickPaged(collaterals, c => $"{c.CollateralType} - {c.EstimatedValue:0.00} - {c.Status}", "loan collateral");
         if (selected is null)
         {
             return true;
@@ -251,7 +255,8 @@ public sealed class LoansMenu : SectionMenuBase
         decimal estimatedValue = MenuHelper.ReadDecimalOrDefault("Estimated value", selected.EstimatedValue);
         selected.EstimatedValue = estimatedValue;
         Result<LoanCollateral> result = await _collateralService.UpdateAsync(selected);
-        PrintResult(result, "Loan collateral updated.");
+        PrintResult(result, "Loan collateral updated.",
+            c => $"Collateral type: {c.CollateralType} - Estimated value: {c.EstimatedValue:0.00} - Status: {c.Status} - Description: {c.Description}");
         return true;
     }
 
@@ -268,7 +273,8 @@ public sealed class LoansMenu : SectionMenuBase
         Result<LoanCollateral> result = action == 1
             ? await _collateralService.ReleaseAsync(selected.Id)
             : await _collateralService.SeizeAsync(selected.Id);
-        PrintResult(result, "Collateral status updated.");
+        PrintResult(result, action == 1 ? "Collateral released." : "Collateral seized.",
+            c => $"Collateral type: {c.CollateralType} - Estimated value: {c.EstimatedValue:0.00} - Status: {c.Status}");
         return true;
     }
 
@@ -279,11 +285,11 @@ public sealed class LoansMenu : SectionMenuBase
             new("List loan restructures (paged)", () => ShowListAsync("Loan Restructures", () => _restructureService.ListAsync(), r => $"{r.OldTermMonths} -> {r.NewTermMonths} months - {r.OldRate:0.00} -> {r.NewRate:0.00} - {r.Status}")),
             new("Search loan restructures", SearchRestructureAsync),
             new("Add loan restructure", AddRestructureAsync),
-            new("View loan restructure details", () => ViewEntityAsync("View Loan Restructure", () => _restructureService.ListAsync(), r => $"{r.OldTermMonths} -> {r.NewTermMonths} months - {r.Status}", "loan restructure", r => { System.Console.WriteLine($"Old term months: {r.OldTermMonths}"); System.Console.WriteLine($"New term months: {r.NewTermMonths}"); System.Console.WriteLine($"Old rate: {r.OldRate:0.00}"); System.Console.WriteLine($"New rate: {r.NewRate:0.00}"); System.Console.WriteLine($"Reason: {r.Reason}"); System.Console.WriteLine($"Status: {r.Status}"); System.Console.WriteLine($"Request date: {r.RequestDate:yyyy-MM-dd}"); System.Console.WriteLine($"Approved at: {r.ApprovedAt:yyyy-MM-dd HH:mm}"); })),
+            new("View loan restructure details", () => ViewEntityAsync("View Loan Restructure", () => _restructureService.ListAsync(), r => $"{r.OldTermMonths} -> {r.NewTermMonths} months - {r.OldRate:0.00} -> {r.NewRate:0.00} - {r.Status}", "loan restructure", r => { System.Console.WriteLine($"Old term months: {r.OldTermMonths}"); System.Console.WriteLine($"New term months: {r.NewTermMonths}"); System.Console.WriteLine($"Old rate: {r.OldRate:0.00}"); System.Console.WriteLine($"New rate: {r.NewRate:0.00}"); System.Console.WriteLine($"Reason: {r.Reason}"); System.Console.WriteLine($"Status: {r.Status}"); System.Console.WriteLine($"Request date: {r.RequestDate:yyyy-MM-dd}"); System.Console.WriteLine($"Approved at: {r.ApprovedAt:yyyy-MM-dd HH:mm}"); })),
             new("Edit loan restructure", EditRestructureAsync),
             new("Approve loan restructure", () => ChangeRestructureStatusAsync(1)),
             new("Reject loan restructure", () => ChangeRestructureStatusAsync(2)),
-            new("Delete loan restructure", () => DeleteEntityAsync("Delete Loan Restructure", () => _restructureService.ListAsync(), r => $"{r.OldTermMonths} -> {r.NewTermMonths} months - {r.Status}", "loan restructure", id => _restructureService.DeleteAsync(id), "LoanRestructure")),
+            new("Delete loan restructure", () => DeleteEntityAsync("Delete Loan Restructure", () => _restructureService.ListAsync(), r => $"{r.OldTermMonths} -> {r.NewTermMonths} months - {r.OldRate:0.00} -> {r.NewRate:0.00} - {r.Status}", "loan restructure", id => _restructureService.DeleteAsync(id), "LoanRestructure")),
             new("Restore loan restructure", () => RestoreEntityAsync("Restore Loan Restructure", id => _restructureService.RestoreAsync(id), "LoanRestructure"))
         });
     }
@@ -293,7 +299,7 @@ public sealed class LoansMenu : SectionMenuBase
         ConsoleHelper.PrintHeader("Search Loan Restructures");
         string term = MenuHelper.ReadRequiredText("Search term");
         IReadOnlyList<LoanRestructure> restructures = await _restructureService.SearchAsync(term);
-        MenuHelper.BrowsePaged(restructures, r => $"{r.OldTermMonths} -> {r.NewTermMonths} months - {r.Status}", "Search results");
+        MenuHelper.BrowsePaged(restructures, r => $"{r.OldTermMonths} -> {r.NewTermMonths} months - {r.OldRate:0.00} -> {r.NewRate:0.00} - {r.Status}", "Search results");
         return true;
     }
 
@@ -301,7 +307,7 @@ public sealed class LoansMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Add Loan Restructure");
         IReadOnlyList<Loan> loans = await _loanService.ListAsync();
-        Loan? loan = MenuHelper.PickPaged(loans, l => $"{l.LoanType} - {l.Amount:0.00} - {l.Status}", "loan");
+        Loan? loan = MenuHelper.PickPaged(loans, l => $"{l.LoanType} - {l.Amount:0.00} - {l.Status} - installment {l.MonthlyInstallment:0.00}", "loan");
         if (loan is null)
         {
             return true;
@@ -324,7 +330,8 @@ public sealed class LoansMenu : SectionMenuBase
             RequestDate = DateTime.Today
         };
         Result<LoanRestructure> result = await _restructureService.CreateAsync(restructure);
-        PrintResult(result, "Loan restructure added.");
+        PrintResult(result, "Loan restructure added.",
+            r => $"Old term: {r.OldTermMonths} months - New term: {r.NewTermMonths} months - Old rate: {r.OldRate:0.00} - New rate: {r.NewRate:0.00} - Status: {r.Status} - Reason: {r.Reason}");
         return true;
     }
 
@@ -332,7 +339,7 @@ public sealed class LoansMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Edit Loan Restructure");
         IReadOnlyList<LoanRestructure> restructures = await _restructureService.ListAsync();
-        LoanRestructure? selected = MenuHelper.PickPaged(restructures, r => $"{r.OldTermMonths} -> {r.NewTermMonths} months - {r.Status}", "loan restructure");
+        LoanRestructure? selected = MenuHelper.PickPaged(restructures, r => $"{r.OldTermMonths} -> {r.NewTermMonths} months - {r.OldRate:0.00} -> {r.NewRate:0.00} - {r.Status}", "loan restructure");
         if (selected is null)
         {
             return true;
@@ -353,7 +360,8 @@ public sealed class LoansMenu : SectionMenuBase
         }
 
         Result<LoanRestructure> result = await _restructureService.UpdateAsync(selected);
-        PrintResult(result, "Loan restructure updated.");
+        PrintResult(result, "Loan restructure updated.",
+            r => $"Old term: {r.OldTermMonths} months - New term: {r.NewTermMonths} months - Old rate: {r.OldRate:0.00} - New rate: {r.NewRate:0.00} - Status: {r.Status} - Reason: {r.Reason}");
         return true;
     }
 
@@ -361,7 +369,7 @@ public sealed class LoansMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Change Loan Restructure Status");
         IReadOnlyList<LoanRestructure> restructures = await _restructureService.ListAsync();
-        LoanRestructure? selected = MenuHelper.PickPaged(restructures, r => $"{r.OldTermMonths} -> {r.NewTermMonths} months - {r.Status}", "loan restructure");
+        LoanRestructure? selected = MenuHelper.PickPaged(restructures, r => $"{r.OldTermMonths} -> {r.NewTermMonths} months - {r.OldRate:0.00} -> {r.NewRate:0.00} - {r.Status}", "loan restructure");
         if (selected is null)
         {
             return true;
@@ -370,7 +378,8 @@ public sealed class LoansMenu : SectionMenuBase
         Result<LoanRestructure> result = action == 1
             ? await _restructureService.ApproveAsync(selected.Id)
             : await _restructureService.RejectAsync(selected.Id);
-        PrintResult(result, "Loan restructure status updated.");
+        PrintResult(result, action == 1 ? "Loan restructure approved." : "Loan restructure rejected.",
+            r => $"Old term: {r.OldTermMonths} months - New term: {r.NewTermMonths} months - Old rate: {r.OldRate:0.00} - New rate: {r.NewRate:0.00} - Status: {r.Status} - Reason: {r.Reason}");
         return true;
     }
 
@@ -381,11 +390,11 @@ public sealed class LoansMenu : SectionMenuBase
             new("List bank guarantees (paged)", () => ShowListAsync("Bank Guarantees", () => _guaranteeService.ListAsync(), g => $"{g.GuaranteeType} - {g.Amount:0.00} - {g.Status} - expiry {g.ExpiryDate:yyyy-MM-dd}")),
             new("Search bank guarantees", SearchGuaranteeAsync),
             new("Add bank guarantee", AddGuaranteeAsync),
-            new("View bank guarantee details", () => ViewEntityAsync("View Bank Guarantee", () => _guaranteeService.ListAsync(), g => $"{g.GuaranteeType} - {g.Amount:0.00}", "bank guarantee", g => { System.Console.WriteLine($"Type: {g.GuaranteeType}"); System.Console.WriteLine($"Amount: {g.Amount:0.00}"); System.Console.WriteLine($"Issue date: {g.IssueDate:yyyy-MM-dd}"); System.Console.WriteLine($"Expiry date: {g.ExpiryDate:yyyy-MM-dd}"); System.Console.WriteLine($"Status: {g.Status}"); System.Console.WriteLine($"Beneficiary: {g.Beneficiary}"); })),
+            new("View bank guarantee details", () => ViewEntityAsync("View Bank Guarantee", () => _guaranteeService.ListAsync(), g => $"{g.GuaranteeType} - {g.Amount:0.00} - {g.Status} - expiry {g.ExpiryDate:yyyy-MM-dd}", "bank guarantee", g => { System.Console.WriteLine($"Type: {g.GuaranteeType}"); System.Console.WriteLine($"Amount: {g.Amount:0.00}"); System.Console.WriteLine($"Issue date: {g.IssueDate:yyyy-MM-dd}"); System.Console.WriteLine($"Expiry date: {g.ExpiryDate:yyyy-MM-dd}"); System.Console.WriteLine($"Status: {g.Status}"); System.Console.WriteLine($"Beneficiary: {g.Beneficiary}"); })),
             new("Edit bank guarantee", EditGuaranteeAsync),
             new("Call bank guarantee", () => ChangeGuaranteeStatusAsync(1)),
             new("Release bank guarantee", () => ChangeGuaranteeStatusAsync(2)),
-            new("Delete bank guarantee", () => DeleteEntityAsync("Delete Bank Guarantee", () => _guaranteeService.ListAsync(), g => $"{g.GuaranteeType} - {g.Amount:0.00}", "bank guarantee", id => _guaranteeService.DeleteAsync(id), "BankGuarantee")),
+            new("Delete bank guarantee", () => DeleteEntityAsync("Delete Bank Guarantee", () => _guaranteeService.ListAsync(), g => $"{g.GuaranteeType} - {g.Amount:0.00} - {g.Status} - expiry {g.ExpiryDate:yyyy-MM-dd}", "bank guarantee", id => _guaranteeService.DeleteAsync(id), "BankGuarantee")),
             new("Restore bank guarantee", () => RestoreEntityAsync("Restore Bank Guarantee", id => _guaranteeService.RestoreAsync(id), "BankGuarantee"))
         });
     }
@@ -395,7 +404,7 @@ public sealed class LoansMenu : SectionMenuBase
         ConsoleHelper.PrintHeader("Search Bank Guarantees");
         string term = MenuHelper.ReadRequiredText("Search term");
         IReadOnlyList<BankGuarantee> guarantees = await _guaranteeService.SearchAsync(term);
-        MenuHelper.BrowsePaged(guarantees, g => $"{g.GuaranteeType} - {g.Amount:0.00} - {g.Status}", "Search results");
+        MenuHelper.BrowsePaged(guarantees, g => $"{g.GuaranteeType} - {g.Amount:0.00} - {g.Status} - expiry {g.ExpiryDate:yyyy-MM-dd}", "Search results");
         return true;
     }
 
@@ -425,7 +434,8 @@ public sealed class LoansMenu : SectionMenuBase
             Beneficiary = beneficiary
         };
         Result<BankGuarantee> result = await _guaranteeService.CreateAsync(guarantee);
-        PrintResult(result, "Bank guarantee added.");
+        PrintResult(result, "Bank guarantee added.",
+            g => $"Guarantee type: {g.GuaranteeType} - Amount: {g.Amount:0.00} - Expiry date: {g.ExpiryDate:yyyy-MM-dd} - Status: {g.Status} - Beneficiary: {g.Beneficiary}");
         return true;
     }
 
@@ -433,7 +443,7 @@ public sealed class LoansMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Edit Bank Guarantee");
         IReadOnlyList<BankGuarantee> guarantees = await _guaranteeService.ListAsync();
-        BankGuarantee? selected = MenuHelper.PickPaged(guarantees, g => $"{g.GuaranteeType} - {g.Amount:0.00} - {g.Status}", "bank guarantee");
+        BankGuarantee? selected = MenuHelper.PickPaged(guarantees, g => $"{g.GuaranteeType} - {g.Amount:0.00} - {g.Status} - expiry {g.ExpiryDate:yyyy-MM-dd}", "bank guarantee");
         if (selected is null)
         {
             return true;
@@ -450,7 +460,8 @@ public sealed class LoansMenu : SectionMenuBase
         }
 
         Result<BankGuarantee> result = await _guaranteeService.UpdateAsync(selected);
-        PrintResult(result, "Bank guarantee updated.");
+        PrintResult(result, "Bank guarantee updated.",
+            g => $"Guarantee type: {g.GuaranteeType} - Amount: {g.Amount:0.00} - Expiry date: {g.ExpiryDate:yyyy-MM-dd} - Status: {g.Status} - Beneficiary: {g.Beneficiary}");
         return true;
     }
 
@@ -458,7 +469,7 @@ public sealed class LoansMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Change Bank Guarantee Status");
         IReadOnlyList<BankGuarantee> guarantees = await _guaranteeService.ListAsync();
-        BankGuarantee? selected = MenuHelper.PickPaged(guarantees, g => $"{g.GuaranteeType} - {g.Amount:0.00} - {g.Status}", "bank guarantee");
+        BankGuarantee? selected = MenuHelper.PickPaged(guarantees, g => $"{g.GuaranteeType} - {g.Amount:0.00} - {g.Status} - expiry {g.ExpiryDate:yyyy-MM-dd}", "bank guarantee");
         if (selected is null)
         {
             return true;
@@ -467,7 +478,8 @@ public sealed class LoansMenu : SectionMenuBase
         Result<BankGuarantee> result = action == 1
             ? await _guaranteeService.CallAsync(selected.Id)
             : await _guaranteeService.ReleaseAsync(selected.Id);
-        PrintResult(result, "Bank guarantee status updated.");
+        PrintResult(result, action == 1 ? "Bank guarantee called." : "Bank guarantee released.",
+            g => $"Guarantee type: {g.GuaranteeType} - Amount: {g.Amount:0.00} - Expiry date: {g.ExpiryDate:yyyy-MM-dd} - Status: {g.Status} - Beneficiary: {g.Beneficiary}");
         return true;
     }
 
@@ -478,9 +490,9 @@ public sealed class LoansMenu : SectionMenuBase
             new("List loan applications (paged)", () => ShowListAsync("Loan Applications", () => _loanApplicationService.ListAsync(), a => $"{a.LoanType} - {a.RequestedAmount:0.00} - {a.TermMonths} months - {a.Status}")),
             new("Search loan applications", SearchLoanApplicationAsync),
             new("Add loan application", AddLoanApplicationAsync),
-            new("View loan application details", () => ViewEntityAsync("View Loan Application", () => _loanApplicationService.ListAsync(), a => $"{a.LoanType} - {a.RequestedAmount:0.00}", "loan application", a => { System.Console.WriteLine($"Loan type: {a.LoanType}"); System.Console.WriteLine($"Requested amount: {a.RequestedAmount:0.00}"); System.Console.WriteLine($"Term months: {a.TermMonths}"); System.Console.WriteLine($"Interest rate: {a.InterestRate:0.00}"); System.Console.WriteLine($"Monthly income: {a.MonthlyIncome:0.00}"); System.Console.WriteLine($"Status: {a.Status}"); System.Console.WriteLine($"Applied date: {a.AppliedDate:yyyy-MM-dd}"); System.Console.WriteLine($"Decision date: {a.DecisionDate:yyyy-MM-dd}"); })),
+            new("View loan application details", () => ViewEntityAsync("View Loan Application", () => _loanApplicationService.ListAsync(), a => $"{a.LoanType} - {a.RequestedAmount:0.00} - {a.TermMonths} months - {a.Status}", "loan application", a => { System.Console.WriteLine($"Loan type: {a.LoanType}"); System.Console.WriteLine($"Requested amount: {a.RequestedAmount:0.00}"); System.Console.WriteLine($"Term months: {a.TermMonths}"); System.Console.WriteLine($"Interest rate: {a.InterestRate:0.00}"); System.Console.WriteLine($"Monthly income: {a.MonthlyIncome:0.00}"); System.Console.WriteLine($"Status: {a.Status}"); System.Console.WriteLine($"Applied date: {a.AppliedDate:yyyy-MM-dd}"); System.Console.WriteLine($"Decision date: {a.DecisionDate:yyyy-MM-dd}"); })),
             new("Edit loan application", EditLoanApplicationAsync),
-            new("Delete loan application", () => DeleteEntityAsync("Delete Loan Application", () => _loanApplicationService.ListAsync(), a => $"{a.LoanType} - {a.RequestedAmount:0.00}", "loan application", id => _loanApplicationService.DeleteAsync(id), "LoanApplication")),
+            new("Delete loan application", () => DeleteEntityAsync("Delete Loan Application", () => _loanApplicationService.ListAsync(), a => $"{a.LoanType} - {a.RequestedAmount:0.00} - {a.TermMonths} months - {a.Status}", "loan application", id => _loanApplicationService.DeleteAsync(id), "LoanApplication")),
             new("Restore loan application", () => RestoreEntityAsync("Restore Loan Application", id => _loanApplicationService.RestoreAsync(id), "LoanApplication")),
             new("Approve application", () => ChangeLoanApplicationStatusAsync(1)),
             new("Reject application", () => ChangeLoanApplicationStatusAsync(2))
@@ -523,7 +535,8 @@ public sealed class LoansMenu : SectionMenuBase
             AppliedDate = DateTime.UtcNow
         };
         Result<LoanApplication> result = await _loanApplicationService.CreateAsync(application);
-        PrintResult(result, "Loan application added.");
+        PrintResult(result, "Loan application added.",
+            a => $"Loan type: {a.LoanType} - Requested amount: {a.RequestedAmount:0.00} - Term months: {a.TermMonths} - Interest rate: {a.InterestRate:0.00} - Monthly income: {a.MonthlyIncome:0.00} - Status: {a.Status}");
         return true;
     }
 
@@ -531,7 +544,7 @@ public sealed class LoansMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Edit Loan Application");
         IReadOnlyList<LoanApplication> applications = await _loanApplicationService.ListAsync();
-        LoanApplication? selected = MenuHelper.PickPaged(applications, a => $"{a.LoanType} - {a.RequestedAmount:0.00} - {a.Status}", "loan application");
+        LoanApplication? selected = MenuHelper.PickPaged(applications, a => $"{a.LoanType} - {a.RequestedAmount:0.00} - {a.TermMonths} months - {a.Status}", "loan application");
         if (selected is null)
         {
             return true;
@@ -546,7 +559,8 @@ public sealed class LoansMenu : SectionMenuBase
         decimal monthlyIncome = MenuHelper.ReadDecimalOrDefault("Monthly income", selected.MonthlyIncome);
         selected.MonthlyIncome = monthlyIncome;
         Result<LoanApplication> result = await _loanApplicationService.UpdateAsync(selected);
-        PrintResult(result, "Loan application updated.");
+        PrintResult(result, "Loan application updated.",
+            a => $"Loan type: {a.LoanType} - Requested amount: {a.RequestedAmount:0.00} - Term months: {a.TermMonths} - Interest rate: {a.InterestRate:0.00} - Monthly income: {a.MonthlyIncome:0.00} - Status: {a.Status}");
         return true;
     }
 
@@ -554,7 +568,7 @@ public sealed class LoansMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader(action == 1 ? "Approve Loan Application" : "Reject Loan Application");
         IReadOnlyList<LoanApplication> applications = await _loanApplicationService.ListAsync();
-        LoanApplication? selected = MenuHelper.PickPaged(applications, a => $"{a.LoanType} - {a.RequestedAmount:0.00} - {a.Status}", "loan application");
+        LoanApplication? selected = MenuHelper.PickPaged(applications, a => $"{a.LoanType} - {a.RequestedAmount:0.00} - {a.TermMonths} months - {a.Status}", "loan application");
         if (selected is null)
         {
             return true;
@@ -565,7 +579,8 @@ public sealed class LoansMenu : SectionMenuBase
             1 => await _loanApplicationService.ApproveAsync(selected.Id),
             _ => await _loanApplicationService.RejectAsync(selected.Id)
         };
-        PrintResult(result, "Loan application status updated.");
+        PrintResult(result, action == 1 ? "Loan application approved." : "Loan application rejected.",
+            a => $"Loan type: {a.LoanType} - Requested amount: {a.RequestedAmount:0.00} - Term months: {a.TermMonths} - Status: {a.Status}");
         return true;
     }
     internal Menu BuildSalaryDeductionsMenu()
@@ -575,9 +590,9 @@ public sealed class LoansMenu : SectionMenuBase
             new("List salary deductions (paged)", () => ShowListAsync("Salary Deductions", () => _salaryDeductionService.ListAsync(), s => $"{s.EmployerName} - salary {s.MonthlySalary:0.00} - deduction {s.DeductionAmount:0.00} - day {s.DeductionDay} - {s.Status}")),
             new("Search salary deductions", SearchSalaryDeductionAsync),
             new("Add salary deduction", AddSalaryDeductionAsync),
-            new("View salary deduction details", () => ViewEntityAsync("View Salary Deduction", () => _salaryDeductionService.ListAsync(), s => $"{s.EmployerName} - {s.DeductionAmount:0.00}", "salary deduction", PrintSalaryDeductionDetails)),
+            new("View salary deduction details", () => ViewEntityAsync("View Salary Deduction", () => _salaryDeductionService.ListAsync(), s => $"{s.EmployerName} - salary {s.MonthlySalary:0.00} - deduction {s.DeductionAmount:0.00} - day {s.DeductionDay} - {s.Status}", "salary deduction", PrintSalaryDeductionDetails)),
             new("Edit salary deduction", EditSalaryDeductionAsync),
-            new("Delete salary deduction", () => DeleteEntityAsync("Delete Salary Deduction", () => _salaryDeductionService.ListAsync(), s => $"{s.EmployerName} - {s.DeductionAmount:0.00}", "salary deduction", id => _salaryDeductionService.DeleteAsync(id), "SalaryDeductionSchedule")),
+            new("Delete salary deduction", () => DeleteEntityAsync("Delete Salary Deduction", () => _salaryDeductionService.ListAsync(), s => $"{s.EmployerName} - salary {s.MonthlySalary:0.00} - deduction {s.DeductionAmount:0.00} - day {s.DeductionDay} - {s.Status}", "salary deduction", id => _salaryDeductionService.DeleteAsync(id), "SalaryDeductionSchedule")),
             new("Restore salary deduction", () => RestoreEntityAsync("Restore Salary Deduction", id => _salaryDeductionService.RestoreAsync(id), "SalaryDeductionSchedule")),
             new("Process due deductions", ProcessDueDeductionsAsync)
         });
@@ -600,7 +615,7 @@ public sealed class LoansMenu : SectionMenuBase
         string term = MenuHelper.ReadRequiredText("Search term");
         IReadOnlyList<SalaryDeductionSchedule> schedules = await _salaryDeductionService.ListAsync();
         IReadOnlyList<SalaryDeductionSchedule> matched = schedules.Where(s => s.EmployerName.Contains(term, StringComparison.OrdinalIgnoreCase)).ToList();
-        MenuHelper.BrowsePaged(matched, s => $"{s.EmployerName} - {s.DeductionAmount:0.00} - {s.Status}", "Search results");
+        MenuHelper.BrowsePaged(matched, s => $"{s.EmployerName} - salary {s.MonthlySalary:0.00} - deduction {s.DeductionAmount:0.00} - day {s.DeductionDay} - {s.Status}", "Search results");
         return true;
     }
 
@@ -608,7 +623,7 @@ public sealed class LoansMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Add Salary Deduction");
         IReadOnlyList<Loan> loans = await _loanService.ListAsync();
-        Loan? loan = MenuHelper.PickPaged(loans, l => $"{l.LoanType} - {l.Amount:0.00}", "loan");
+        Loan? loan = MenuHelper.PickPaged(loans, l => $"{l.LoanType} - {l.Amount:0.00} - {l.Status} - installment {l.MonthlyInstallment:0.00}", "loan");
         if (loan is null)
         {
             return true;
@@ -639,7 +654,8 @@ public sealed class LoansMenu : SectionMenuBase
             EndDate = endDate
         };
         Result<SalaryDeductionSchedule> result = await _salaryDeductionService.CreateAsync(schedule);
-        PrintResult(result, "Salary deduction added.");
+        PrintResult(result, "Salary deduction added.",
+            s => $"Employer: {s.EmployerName} - Monthly salary: {s.MonthlySalary:0.00} - Deduction amount: {s.DeductionAmount:0.00} - Deduction day: {s.DeductionDay} - Status: {s.Status}");
         return true;
     }
 
@@ -647,7 +663,7 @@ public sealed class LoansMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Edit Salary Deduction");
         IReadOnlyList<SalaryDeductionSchedule> schedules = await _salaryDeductionService.ListAsync();
-        SalaryDeductionSchedule? selected = MenuHelper.PickPaged(schedules, s => $"{s.EmployerName} - {s.DeductionAmount:0.00}", "salary deduction");
+        SalaryDeductionSchedule? selected = MenuHelper.PickPaged(schedules, s => $"{s.EmployerName} - salary {s.MonthlySalary:0.00} - deduction {s.DeductionAmount:0.00} - day {s.DeductionDay} - {s.Status}", "salary deduction");
         if (selected is null)
         {
             return true;
@@ -662,7 +678,8 @@ public sealed class LoansMenu : SectionMenuBase
         selected.MonthlySalary = MenuHelper.ReadDecimalOrDefault("Monthly salary", selected.MonthlySalary);
         selected.DeductionAmount = MenuHelper.ReadDecimalOrDefault("Deduction amount", selected.DeductionAmount);
         Result<SalaryDeductionSchedule> result = await _salaryDeductionService.UpdateAsync(selected);
-        PrintResult(result, "Salary deduction updated.");
+        PrintResult(result, "Salary deduction updated.",
+            s => $"Employer: {s.EmployerName} - Monthly salary: {s.MonthlySalary:0.00} - Deduction amount: {s.DeductionAmount:0.00} - Deduction day: {s.DeductionDay} - Status: {s.Status}");
         return true;
     }
 
@@ -670,7 +687,14 @@ public sealed class LoansMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Process Due Deductions");
         int count = await _salaryDeductionService.ProcessDueAsync();
-        ConsoleHelper.PrintSuccess($"{count} salary deductions processed.");
+        if (count == 0)
+        {
+            ConsoleHelper.PrintSuccess("No salary deductions were due today.");
+        }
+        else
+        {
+            ConsoleHelper.PrintSuccess(count == 1 ? "1 salary deduction processed." : $"{count} salary deductions processed.");
+        }
         return true;
     }
 

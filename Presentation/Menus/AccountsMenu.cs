@@ -62,12 +62,12 @@ public sealed class AccountsMenu : SectionMenuBase
             new("List accounts by customer", ListAccountsByCustomerAsync),
             new("Find account by number", FindAccountByNumberAsync),
             new("Add account", AddAccountAsync),
-            new("View account details", () => ViewEntityAsync("View Account", () => _accountService.ListAsync(), a => $"{a.AccountNumber} - {a.AccountType}", "account", PrintAccountDetails)),
+            new("View account details", () => ViewEntityAsync("View Account", () => _accountService.ListAsync(), a => $"{a.AccountNumber} - {a.AccountType} - {a.Currency} - balance {a.Balance.Amount:0.00} - {a.Status}", "account", PrintAccountDetails)),
             new("Edit account", EditAccountAsync),
             new("Close account", () => ChangeAccountStatusAsync(1)),
             new("Freeze account", () => ChangeAccountStatusAsync(2)),
             new("Unfreeze account", () => ChangeAccountStatusAsync(3)),
-            new("Delete account", () => DeleteEntityAsync("Delete Account", () => _accountService.ListAsync(), a => $"{a.AccountNumber} - {a.AccountType}", "account", id => _accountService.DeleteAsync(id), "Account")),
+            new("Delete account", () => DeleteEntityAsync("Delete Account", () => _accountService.ListAsync(), a => $"{a.AccountNumber} - {a.AccountType} - {a.Currency} - balance {a.Balance.Amount:0.00} - {a.Status}", "account", id => _accountService.DeleteAsync(id), "Account")),
             new("Restore account", () => RestoreEntityAsync("Restore Account", id => _accountService.RestoreAsync(id), "Account")),
             new("Term deposits", () => RunSubmenuAsync(BuildTermDepositsMenu())),
             new("Beneficiaries", () => RunSubmenuAsync(BuildBeneficiariesMenu())),
@@ -157,7 +157,7 @@ public sealed class AccountsMenu : SectionMenuBase
             _ => throw new InvalidOperationException("Unknown account type.")
         };
         Result<Account> result = await _accountService.CreateAsync(account);
-        if (PrintResult(result, $"Account added with id {result.Value?.Id}."))
+        if (PrintResult(result, "Account added.", a => $"Account number: {a.AccountNumber} - Opening balance: {a.Balance.Amount:0.00} {a.Currency} - Type: {a.AccountType} - Status: {a.Status}"))
         {
             await LogAuditAsync("Account", result.Value!.Id, "Created", $"Created account {result.Value.AccountNumber}.");
         }
@@ -169,7 +169,7 @@ public sealed class AccountsMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Edit Account");
         IReadOnlyList<Account> accounts = await _accountService.ListAsync();
-        Account? selected = MenuHelper.PickPaged(accounts, a => $"{a.AccountNumber} - {a.AccountType} - balance {a.Balance.Amount:0.00}", "account");
+        Account? selected = MenuHelper.PickPaged(accounts, a => $"{a.AccountNumber} - {a.AccountType} - {a.Currency} - balance {a.Balance.Amount:0.00} - {a.Status}", "account");
         if (selected is null)
         {
             return true;
@@ -186,7 +186,7 @@ public sealed class AccountsMenu : SectionMenuBase
         decimal overdraftLimit = MenuHelper.ReadDecimalOrDefault("Overdraft limit", selected.OverdraftLimit);
         selected.OverdraftLimit = overdraftLimit;
         Result<Account> result = await _accountService.UpdateAsync(selected);
-        if (PrintResult(result, "Account updated."))
+        if (PrintResult(result, "Account updated.", a => $"Account number: {a.AccountNumber} - Currency: {a.Currency} - Interest rate: {a.InterestRate:0.00} - Overdraft limit: {a.OverdraftLimit:0.00} - Status: {a.Status}"))
         {
             await LogAuditAsync("Account", selected.Id, "Updated", $"Updated account {selected.AccountNumber}.");
         }
@@ -198,7 +198,7 @@ public sealed class AccountsMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Change Account Status");
         IReadOnlyList<Account> accounts = await _accountService.ListAsync();
-        Account? selected = MenuHelper.PickPaged(accounts, a => $"{a.AccountNumber} - {a.Status}", "account");
+        Account? selected = MenuHelper.PickPaged(accounts, a => $"{a.AccountNumber} - {a.AccountType} - {a.Currency} - balance {a.Balance.Amount:0.00} - {a.Status}", "account");
         if (selected is null)
         {
             return true;
@@ -210,7 +210,13 @@ public sealed class AccountsMenu : SectionMenuBase
             2 => await _accountService.FreezeAsync(selected.Id),
             _ => await _accountService.UnfreezeAsync(selected.Id)
         };
-        PrintResult(result, "Account status updated.");
+        string accountStatusMessage = action switch
+        {
+            1 => "Account closed.",
+            2 => "Account frozen.",
+            _ => "Account unfrozen."
+        };
+        PrintResult(result, accountStatusMessage, a => $"Account number: {a.AccountNumber} - Status: {a.Status} - Balance: {a.Balance.Amount:0.00} {a.Currency}");
         return true;
     }
 
@@ -220,10 +226,10 @@ public sealed class AccountsMenu : SectionMenuBase
         {
             new("List term deposits (paged)", () => ShowListAsync("Term Deposits", () => _termDepositService.ListAsync(), d => $"{d.Principal:0.00} - rate {d.InterestRate:0.00} - {d.Status} - maturity {d.MaturityDate:yyyy-MM-dd}")),
             new("Add term deposit", AddTermDepositAsync),
-            new("View term deposit details", () => ViewEntityAsync("View Term Deposit", () => _termDepositService.ListAsync(), d => $"{d.Principal:0.00} - {d.Status}", "term deposit", d => { System.Console.WriteLine($"Principal: {d.Principal:0.00}"); System.Console.WriteLine($"Interest rate: {d.InterestRate:0.00}"); System.Console.WriteLine($"Start date: {d.StartDate:yyyy-MM-dd}"); System.Console.WriteLine($"Maturity date: {d.MaturityDate:yyyy-MM-dd}"); System.Console.WriteLine($"Status: {d.Status}"); System.Console.WriteLine($"Maturity amount: {d.MaturityAmount:0.00}"); })),
+            new("View term deposit details", () => ViewEntityAsync("View Term Deposit", () => _termDepositService.ListAsync(), d => $"{d.Principal:0.00} - rate {d.InterestRate:0.00} - {d.Status} - maturity {d.MaturityDate:yyyy-MM-dd}", "term deposit", d => { System.Console.WriteLine($"Principal: {d.Principal:0.00}"); System.Console.WriteLine($"Interest rate: {d.InterestRate:0.00}"); System.Console.WriteLine($"Start date: {d.StartDate:yyyy-MM-dd}"); System.Console.WriteLine($"Maturity date: {d.MaturityDate:yyyy-MM-dd}"); System.Console.WriteLine($"Status: {d.Status}"); System.Console.WriteLine($"Maturity amount: {d.MaturityAmount:0.00}"); })),
             new("Close term deposit early", CloseTermDepositEarlyAsync),
             new("Mature due deposits", MatureDueDepositsAsync),
-            new("Delete term deposit", () => DeleteEntityAsync("Delete Term Deposit", () => _termDepositService.ListAsync(), d => $"{d.Principal:0.00} - {d.Status}", "term deposit", id => _termDepositService.DeleteAsync(id), "TermDeposit")),
+            new("Delete term deposit", () => DeleteEntityAsync("Delete Term Deposit", () => _termDepositService.ListAsync(), d => $"{d.Principal:0.00} - rate {d.InterestRate:0.00} - {d.Status} - maturity {d.MaturityDate:yyyy-MM-dd}", "term deposit", id => _termDepositService.DeleteAsync(id), "TermDeposit")),
             new("Restore term deposit", () => RestoreEntityAsync("Restore Term Deposit", id => _termDepositService.RestoreAsync(id), "TermDeposit"))
         });
     }
@@ -232,7 +238,7 @@ public sealed class AccountsMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Add Term Deposit");
         IReadOnlyList<Account> accounts = await _accountService.ListAsync();
-        Account? account = MenuHelper.PickPaged(accounts, a => $"{a.AccountNumber} - balance {a.Balance.Amount:0.00}", "account");
+        Account? account = MenuHelper.PickPaged(accounts, a => $"{a.AccountNumber} - {a.AccountType} - {a.Currency} - balance {a.Balance.Amount:0.00} - {a.Status}", "account");
         if (account is null)
         {
             return true;
@@ -252,7 +258,7 @@ public sealed class AccountsMenu : SectionMenuBase
             Status = TermDepositStatus.Active
         };
         Result<TermDeposit> result = await _termDepositService.CreateAsync(deposit);
-        PrintResult(result, "Term deposit added.");
+        PrintResult(result, "Term deposit added.", d => $"Account number: {account.AccountNumber} - Principal: {d.Principal:0.00} - Interest rate: {d.InterestRate:0.00} - Maturity date: {d.MaturityDate:yyyy-MM-dd} - Maturity amount: {d.MaturityAmount:0.00} - Status: {d.Status}");
         return true;
     }
 
@@ -260,22 +266,40 @@ public sealed class AccountsMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Close Term Deposit Early");
         IReadOnlyList<TermDeposit> deposits = await _termDepositService.ListAsync();
-        TermDeposit? selected = MenuHelper.PickPaged(deposits, d => $"{d.Principal:0.00} - {d.Status}", "term deposit");
+        TermDeposit? selected = MenuHelper.PickPaged(deposits, d => $"{d.Principal:0.00} - rate {d.InterestRate:0.00} - {d.Status} - maturity {d.MaturityDate:yyyy-MM-dd}", "term deposit");
         if (selected is null)
         {
             return true;
         }
 
         Result<TermDeposit> result = await _termDepositService.CloseEarlyAsync(selected.Id);
-        PrintResult(result, "Term deposit closed early.");
+        IReadOnlyList<Account> accounts = await _accountService.ListAsync();
+        PrintResult(result, "Term deposit closed early.", d => $"Account number: {accounts.FirstOrDefault(a => a.Id == d.AccountId)?.AccountNumber.Value ?? "-"} - Principal: {d.Principal:0.00} - Maturity amount after penalty: {d.MaturityAmount:0.00} - Status: {d.Status} - Maturity date: {d.MaturityDate:yyyy-MM-dd}");
         return true;
     }
 
     private async Task<bool> MatureDueDepositsAsync()
     {
         ConsoleHelper.PrintHeader("Mature Due Deposits");
+        IReadOnlyList<TermDeposit> dueDeposits = (await _termDepositService.ListAsync())
+            .Where(d => d.Status == TermDepositStatus.Active && d.MaturityDate.Date <= DateTime.Today)
+            .ToList();
+        IReadOnlyList<Account> accounts = await _accountService.ListAsync();
         int count = await _termDepositService.MatureDueAsync();
-        ConsoleHelper.PrintSuccess($"{count} term deposits matured.");
+        if (count == 0)
+        {
+            ConsoleHelper.PrintSuccess("No term deposits due for maturity.");
+        }
+        else
+        {
+            ConsoleHelper.PrintSuccess($"{count} term deposits matured.");
+            foreach (TermDeposit deposit in dueDeposits)
+            {
+                string accountNumber = accounts.FirstOrDefault(a => a.Id == deposit.AccountId)?.AccountNumber.Value ?? "-";
+                ConsoleHelper.PrintDetails($"Account number: {accountNumber} - Principal: {deposit.Principal:0.00} - Maturity amount: {deposit.MaturityAmount:0.00} - Maturity date: {deposit.MaturityDate:yyyy-MM-dd}");
+            }
+        }
+
         return true;
     }
 
@@ -286,9 +310,9 @@ public sealed class AccountsMenu : SectionMenuBase
             new("List beneficiaries (paged)", () => ShowListAsync("Beneficiaries", () => _beneficiaryService.ListAsync(), b => $"{b.Name} - {b.AccountNumber} - {b.BankName} - active: {b.IsActive}")),
             new("List beneficiaries by customer", ListBeneficiariesByCustomerAsync),
             new("Add beneficiary", AddBeneficiaryAsync),
-            new("View beneficiary details", () => ViewEntityAsync("View Beneficiary", () => _beneficiaryService.ListAsync(), b => $"{b.Name} - {b.AccountNumber}", "beneficiary", b => { System.Console.WriteLine($"Name: {b.Name}"); System.Console.WriteLine($"Account number: {b.AccountNumber}"); System.Console.WriteLine($"Bank name: {b.BankName}"); System.Console.WriteLine($"Active: {b.IsActive}"); })),
+            new("View beneficiary details", () => ViewEntityAsync("View Beneficiary", () => _beneficiaryService.ListAsync(), b => $"{b.Name} - {b.AccountNumber} - {b.BankName} - active: {b.IsActive}", "beneficiary", b => { System.Console.WriteLine($"Name: {b.Name}"); System.Console.WriteLine($"Account number: {b.AccountNumber}"); System.Console.WriteLine($"Bank name: {b.BankName}"); System.Console.WriteLine($"Active: {b.IsActive}"); })),
             new("Edit beneficiary", EditBeneficiaryAsync),
-            new("Delete beneficiary", () => DeleteEntityAsync("Delete Beneficiary", () => _beneficiaryService.ListAsync(), b => $"{b.Name} - {b.AccountNumber}", "beneficiary", id => _beneficiaryService.DeleteAsync(id), "Beneficiary")),
+            new("Delete beneficiary", () => DeleteEntityAsync("Delete Beneficiary", () => _beneficiaryService.ListAsync(), b => $"{b.Name} - {b.AccountNumber} - {b.BankName} - active: {b.IsActive}", "beneficiary", id => _beneficiaryService.DeleteAsync(id), "Beneficiary")),
             new("Restore beneficiary", () => RestoreEntityAsync("Restore Beneficiary", id => _beneficiaryService.RestoreAsync(id), "Beneficiary"))
         });
     }
@@ -304,7 +328,7 @@ public sealed class AccountsMenu : SectionMenuBase
         }
 
         IReadOnlyList<Beneficiary> beneficiaries = await _beneficiaryService.ListByCustomerAsync(selected.Id);
-        MenuHelper.BrowsePaged(beneficiaries, b => $"{b.Name} - {b.AccountNumber} - {b.BankName}", "Customer beneficiaries");
+        MenuHelper.BrowsePaged(beneficiaries, b => $"{b.Name} - {b.AccountNumber} - {b.BankName} - active: {b.IsActive}", "Customer beneficiaries");
         return true;
     }
 
@@ -330,7 +354,7 @@ public sealed class AccountsMenu : SectionMenuBase
             IsActive = true
         };
         Result<Beneficiary> result = await _beneficiaryService.CreateAsync(beneficiary);
-        PrintResult(result, "Beneficiary added.");
+        PrintResult(result, "Beneficiary added.", b => $"Name: {b.Name} - Account number: {b.AccountNumber} - Bank name: {b.BankName} - Active: {b.IsActive}");
         return true;
     }
 
@@ -338,7 +362,7 @@ public sealed class AccountsMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Edit Beneficiary");
         IReadOnlyList<Beneficiary> beneficiaries = await _beneficiaryService.ListAsync();
-        Beneficiary? selected = MenuHelper.PickPaged(beneficiaries, b => $"{b.Name} - {b.AccountNumber}", "beneficiary");
+        Beneficiary? selected = MenuHelper.PickPaged(beneficiaries, b => $"{b.Name} - {b.AccountNumber} - {b.BankName} - active: {b.IsActive}", "beneficiary");
         if (selected is null)
         {
             return true;
@@ -357,7 +381,7 @@ public sealed class AccountsMenu : SectionMenuBase
         }
 
         Result<Beneficiary> result = await _beneficiaryService.UpdateAsync(selected);
-        PrintResult(result, "Beneficiary updated.");
+        PrintResult(result, "Beneficiary updated.", b => $"Name: {b.Name} - Account number: {b.AccountNumber} - Bank name: {b.BankName} - Active: {b.IsActive}");
         return true;
     }
 
@@ -367,9 +391,9 @@ public sealed class AccountsMenu : SectionMenuBase
         {
             new("List standing orders (paged)", () => ShowListAsync("Standing Orders", () => _standingOrderService.ListAsync(), o => $"{o.Amount:0.00} - {o.Frequency} - next run {o.NextRunDate:yyyy-MM-dd} - active: {o.IsActive}")),
             new("Add standing order", AddStandingOrderAsync),
-            new("View standing order details", () => ViewEntityAsync("View Standing Order", () => _standingOrderService.ListAsync(), o => $"{o.Amount:0.00} - {o.Frequency}", "standing order", o => { System.Console.WriteLine($"Amount: {o.Amount:0.00}"); System.Console.WriteLine($"Frequency: {o.Frequency}"); System.Console.WriteLine($"Next run date: {o.NextRunDate:yyyy-MM-dd}"); System.Console.WriteLine($"Active: {o.IsActive}"); })),
+            new("View standing order details", () => ViewEntityAsync("View Standing Order", () => _standingOrderService.ListAsync(), o => $"{o.Amount:0.00} - {o.Frequency} - next run {o.NextRunDate:yyyy-MM-dd} - active: {o.IsActive}", "standing order", o => { System.Console.WriteLine($"Amount: {o.Amount:0.00}"); System.Console.WriteLine($"Frequency: {o.Frequency}"); System.Console.WriteLine($"Next run date: {o.NextRunDate:yyyy-MM-dd}"); System.Console.WriteLine($"Active: {o.IsActive}"); })),
             new("Edit standing order", EditStandingOrderAsync),
-            new("Delete standing order", () => DeleteEntityAsync("Delete Standing Order", () => _standingOrderService.ListAsync(), o => $"{o.Amount:0.00} - {o.Frequency}", "standing order", id => _standingOrderService.DeleteAsync(id), "StandingOrder")),
+            new("Delete standing order", () => DeleteEntityAsync("Delete Standing Order", () => _standingOrderService.ListAsync(), o => $"{o.Amount:0.00} - {o.Frequency} - next run {o.NextRunDate:yyyy-MM-dd} - active: {o.IsActive}", "standing order", id => _standingOrderService.DeleteAsync(id), "StandingOrder")),
             new("Restore standing order", () => RestoreEntityAsync("Restore Standing Order", id => _standingOrderService.RestoreAsync(id), "StandingOrder"))
         });
     }
@@ -378,14 +402,14 @@ public sealed class AccountsMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Add Standing Order");
         IReadOnlyList<Account> accounts = await _accountService.ListAsync();
-        Account? account = MenuHelper.PickPaged(accounts, a => $"{a.AccountNumber} - balance {a.Balance.Amount:0.00}", "account");
+        Account? account = MenuHelper.PickPaged(accounts, a => $"{a.AccountNumber} - {a.AccountType} - {a.Currency} - balance {a.Balance.Amount:0.00} - {a.Status}", "account");
         if (account is null)
         {
             return true;
         }
 
         IReadOnlyList<Beneficiary> beneficiaries = await _beneficiaryService.ListAsync();
-        Beneficiary? beneficiary = MenuHelper.PickPaged(beneficiaries, b => $"{b.Name} - {b.AccountNumber}", "beneficiary");
+        Beneficiary? beneficiary = MenuHelper.PickPaged(beneficiaries, b => $"{b.Name} - {b.AccountNumber} - {b.BankName} - active: {b.IsActive}", "beneficiary");
         if (beneficiary is null)
         {
             return true;
@@ -404,7 +428,7 @@ public sealed class AccountsMenu : SectionMenuBase
             IsActive = true
         };
         Result<StandingOrder> result = await _standingOrderService.CreateAsync(order);
-        PrintResult(result, "Standing order added.");
+        PrintResult(result, "Standing order added.", o => $"Account number: {account.AccountNumber} - Beneficiary: {beneficiary.Name} ({beneficiary.AccountNumber}) - Amount: {o.Amount:0.00} - Frequency: {o.Frequency} - Next run date: {o.NextRunDate:yyyy-MM-dd} - Active: {o.IsActive}");
         return true;
     }
 
@@ -412,7 +436,7 @@ public sealed class AccountsMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Edit Standing Order");
         IReadOnlyList<StandingOrder> orders = await _standingOrderService.ListAsync();
-        StandingOrder? selected = MenuHelper.PickPaged(orders, o => $"{o.Amount:0.00} - {o.Frequency}", "standing order");
+        StandingOrder? selected = MenuHelper.PickPaged(orders, o => $"{o.Amount:0.00} - {o.Frequency} - next run {o.NextRunDate:yyyy-MM-dd} - active: {o.IsActive}", "standing order");
         if (selected is null)
         {
             return true;
@@ -423,7 +447,9 @@ public sealed class AccountsMenu : SectionMenuBase
         DateTime nextRunDate = MenuHelper.ReadDate("Next run date");
         selected.NextRunDate = nextRunDate;
         Result<StandingOrder> result = await _standingOrderService.UpdateAsync(selected);
-        PrintResult(result, "Standing order updated.");
+        IReadOnlyList<Account> accounts = await _accountService.ListAsync();
+        IReadOnlyList<Beneficiary> beneficiaries = await _beneficiaryService.ListAsync();
+        PrintResult(result, "Standing order updated.", o => $"Account number: {accounts.FirstOrDefault(a => a.Id == o.AccountId)?.AccountNumber.Value ?? "-"} - Beneficiary: {beneficiaries.FirstOrDefault(b => b.Id == o.BeneficiaryId)?.Name ?? "-"} - Amount: {o.Amount:0.00} - Frequency: {o.Frequency} - Next run date: {o.NextRunDate:yyyy-MM-dd} - Active: {o.IsActive}");
         return true;
     }
 
@@ -434,11 +460,11 @@ public sealed class AccountsMenu : SectionMenuBase
             new("List cheques (paged)", () => ShowListAsync("Cheques", () => _chequeService.ListAsync(), c => $"{c.ChequeNumber} - {c.Amount:0.00} - {c.Status} - issued {c.IssueDate:yyyy-MM-dd}")),
             new("List cheques by account", ListChequesByAccountAsync),
             new("Add cheque", AddChequeAsync),
-            new("View cheque details", () => ViewEntityAsync("View Cheque", () => _chequeService.ListAsync(), c => $"{c.ChequeNumber} - {c.Amount:0.00}", "cheque", c => { System.Console.WriteLine($"Cheque number: {c.ChequeNumber}"); System.Console.WriteLine($"Amount: {c.Amount:0.00}"); System.Console.WriteLine($"Status: {c.Status}"); System.Console.WriteLine($"Issue date: {c.IssueDate:yyyy-MM-dd}"); System.Console.WriteLine($"Clear date: {c.ClearDate:yyyy-MM-dd}"); })),
+            new("View cheque details", () => ViewEntityAsync("View Cheque", () => _chequeService.ListAsync(), c => $"{c.ChequeNumber} - {c.Amount:0.00} - {c.Status} - issued {c.IssueDate:yyyy-MM-dd}", "cheque", c => { System.Console.WriteLine($"Cheque number: {c.ChequeNumber}"); System.Console.WriteLine($"Amount: {c.Amount:0.00}"); System.Console.WriteLine($"Status: {c.Status}"); System.Console.WriteLine($"Issue date: {c.IssueDate:yyyy-MM-dd}"); System.Console.WriteLine($"Clear date: {c.ClearDate:yyyy-MM-dd}"); })),
             new("Clear cheque", () => ChangeChequeStatusAsync(1)),
             new("Bounce cheque", () => ChangeChequeStatusAsync(2)),
             new("Cancel cheque", () => ChangeChequeStatusAsync(3)),
-            new("Delete cheque", () => DeleteEntityAsync("Delete Cheque", () => _chequeService.ListAsync(), c => $"{c.ChequeNumber} - {c.Amount:0.00}", "cheque", id => _chequeService.DeleteAsync(id), "Cheque")),
+            new("Delete cheque", () => DeleteEntityAsync("Delete Cheque", () => _chequeService.ListAsync(), c => $"{c.ChequeNumber} - {c.Amount:0.00} - {c.Status} - issued {c.IssueDate:yyyy-MM-dd}", "cheque", id => _chequeService.DeleteAsync(id), "Cheque")),
             new("Restore cheque", () => RestoreEntityAsync("Restore Cheque", id => _chequeService.RestoreAsync(id), "Cheque"))
         });
     }
@@ -454,7 +480,7 @@ public sealed class AccountsMenu : SectionMenuBase
         }
 
         IReadOnlyList<Cheque> cheques = await _chequeService.ListByAccountAsync(selected.Id);
-        MenuHelper.BrowsePaged(cheques, c => $"{c.ChequeNumber} - {c.Amount:0.00} - {c.Status}", "Account cheques");
+        MenuHelper.BrowsePaged(cheques, c => $"{c.ChequeNumber} - {c.Amount:0.00} - {c.Status} - issued {c.IssueDate:yyyy-MM-dd}", "Account cheques");
         return true;
     }
 
@@ -462,7 +488,7 @@ public sealed class AccountsMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Add Cheque");
         IReadOnlyList<Account> accounts = await _accountService.ListAsync();
-        Account? account = MenuHelper.PickPaged(accounts, a => $"{a.AccountNumber} - balance {a.Balance.Amount:0.00}", "account");
+        Account? account = MenuHelper.PickPaged(accounts, a => $"{a.AccountNumber} - {a.AccountType} - {a.Currency} - balance {a.Balance.Amount:0.00} - {a.Status}", "account");
         if (account is null)
         {
             return true;
@@ -480,7 +506,7 @@ public sealed class AccountsMenu : SectionMenuBase
             IssueDate = issueDate
         };
         Result<Cheque> result = await _chequeService.CreateAsync(cheque);
-        PrintResult(result, "Cheque added.");
+        PrintResult(result, "Cheque added.", c => $"Cheque number: {c.ChequeNumber} - Amount: {c.Amount:0.00} - Account number: {account.AccountNumber} - Status: {c.Status} - Issue date: {c.IssueDate:yyyy-MM-dd}");
         return true;
     }
 
@@ -488,7 +514,7 @@ public sealed class AccountsMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Change Cheque Status");
         IReadOnlyList<Cheque> cheques = await _chequeService.ListAsync();
-        Cheque? selected = MenuHelper.PickPaged(cheques, c => $"{c.ChequeNumber} - {c.Status}", "cheque");
+        Cheque? selected = MenuHelper.PickPaged(cheques, c => $"{c.ChequeNumber} - {c.Amount:0.00} - {c.Status} - issued {c.IssueDate:yyyy-MM-dd}", "cheque");
         if (selected is null)
         {
             return true;
@@ -500,7 +526,14 @@ public sealed class AccountsMenu : SectionMenuBase
             2 => await _chequeService.BounceAsync(selected.Id),
             _ => await _chequeService.CancelAsync(selected.Id)
         };
-        PrintResult(result, "Cheque status updated.");
+        IReadOnlyList<Account> accounts = await _accountService.ListAsync();
+        string chequeStatusMessage = action switch
+        {
+            1 => "Cheque cleared.",
+            2 => "Cheque bounced.",
+            _ => "Cheque cancelled."
+        };
+        PrintResult(result, chequeStatusMessage, c => $"Cheque number: {c.ChequeNumber} - Amount: {c.Amount:0.00} - Account number: {accounts.FirstOrDefault(a => a.Id == c.AccountId)?.AccountNumber.Value ?? "-"} - Status: {c.Status} - Issue date: {c.IssueDate:yyyy-MM-dd}");
         return true;
     }
 
@@ -511,9 +544,9 @@ public sealed class AccountsMenu : SectionMenuBase
             new("List joint accounts (paged)", ListJointAccountsAsync),
             new("Search joint accounts", SearchJointAccountAsync),
             new("Add joint holder", AddJointAccountAsync),
-            new("View joint account details", () => ViewEntityAsync("View Joint Account", () => _jointAccountService.ListAsync(), j => $"{j.Relationship} - can withdraw: {j.CanWithdraw}", "joint account", j => { System.Console.WriteLine($"Relationship: {j.Relationship}"); System.Console.WriteLine($"Can withdraw: {j.CanWithdraw}"); System.Console.WriteLine($"Added at: {j.AddedAt:yyyy-MM-dd HH:mm}"); })),
+            new("View joint account details", ViewJointAccountAsync),
             new("Edit joint account", EditJointAccountAsync),
-            new("Delete joint account", () => DeleteEntityAsync("Delete Joint Account", () => _jointAccountService.ListAsync(), j => $"{j.Relationship} - can withdraw: {j.CanWithdraw}", "joint account", id => _jointAccountService.DeleteAsync(id), "JointAccount")),
+            new("Delete joint account", DeleteJointAccountAsync),
             new("Restore joint account", () => RestoreEntityAsync("Restore Joint Account", id => _jointAccountService.RestoreAsync(id), "JointAccount"))
         });
     }
@@ -528,13 +561,53 @@ public sealed class AccountsMenu : SectionMenuBase
         return true;
     }
 
+    private static string FormatJointAccount(JointAccount jointAccount, IReadOnlyList<Account> accounts, IReadOnlyList<Customer> customers)
+    {
+        string accountNumber = accounts.FirstOrDefault(a => a.Id == jointAccount.AccountId)?.AccountNumber.Value ?? "-";
+        string customerName = customers.FirstOrDefault(c => c.Id == jointAccount.CustomerId)?.FullName ?? "-";
+        return $"{accountNumber} - {customerName} - {jointAccount.Relationship} - can withdraw: {jointAccount.CanWithdraw}";
+    }
+
+    private static string FormatJointPermission(JointAccountPermission permission, IReadOnlyList<JointAccount> jointAccounts, IReadOnlyList<Account> accounts, IReadOnlyList<Customer> customers, IReadOnlyList<AppUser> users)
+    {
+        JointAccount? jointAccount = jointAccounts.FirstOrDefault(j => j.Id == permission.JointAccountId);
+        string accountNumber = jointAccount is null ? "-" : accounts.FirstOrDefault(a => a.Id == jointAccount.AccountId)?.AccountNumber.Value ?? "-";
+        string customerName = jointAccount is null ? "-" : customers.FirstOrDefault(c => c.Id == jointAccount.CustomerId)?.FullName ?? "-";
+        string userName = users.FirstOrDefault(u => u.Id == permission.AppUserId)?.FullName ?? "-";
+        string maxWithdrawal = permission.MaxWithdrawal.HasValue ? permission.MaxWithdrawal.Value.ToString("0.00") : "none";
+        return $"{accountNumber} - {customerName} - {userName} - {permission.PermissionLevel} - max withdrawal {maxWithdrawal} - co-approval: {permission.RequiresCoApproval}";
+    }
+
     private async Task<bool> SearchJointAccountAsync()
     {
         ConsoleHelper.PrintHeader("Search Joint Accounts");
         string term = MenuHelper.ReadRequiredText("Search term");
         IReadOnlyList<JointAccount> jointAccounts = await _jointAccountService.SearchAsync(term);
-        MenuHelper.BrowsePaged(jointAccounts, j => $"{j.Relationship} - can withdraw: {j.CanWithdraw} - added {j.AddedAt:yyyy-MM-dd}", "Search results");
+        IReadOnlyList<Account> accounts = await _accountService.ListAsync();
+        IReadOnlyList<Customer> customers = await _customerService.ListAsync();
+        MenuHelper.BrowsePaged(jointAccounts, j => $"{FormatJointAccount(j, accounts, customers)} - added {j.AddedAt:yyyy-MM-dd}", "Search results");
         return true;
+    }
+
+    private async Task<bool> ViewJointAccountAsync()
+    {
+        IReadOnlyList<Account> accounts = await _accountService.ListAsync();
+        IReadOnlyList<Customer> customers = await _customerService.ListAsync();
+        return await ViewEntityAsync("View Joint Account", () => _jointAccountService.ListAsync(), j => FormatJointAccount(j, accounts, customers), "joint account", j =>
+        {
+            System.Console.WriteLine($"Account number: {accounts.FirstOrDefault(a => a.Id == j.AccountId)?.AccountNumber.Value ?? "-"}");
+            System.Console.WriteLine($"Customer: {customers.FirstOrDefault(c => c.Id == j.CustomerId)?.FullName ?? "-"}");
+            System.Console.WriteLine($"Relationship: {j.Relationship}");
+            System.Console.WriteLine($"Can withdraw: {j.CanWithdraw}");
+            System.Console.WriteLine($"Added at: {j.AddedAt:yyyy-MM-dd HH:mm}");
+        });
+    }
+
+    private async Task<bool> DeleteJointAccountAsync()
+    {
+        IReadOnlyList<Account> accounts = await _accountService.ListAsync();
+        IReadOnlyList<Customer> customers = await _customerService.ListAsync();
+        return await DeleteEntityAsync("Delete Joint Account", () => _jointAccountService.ListAsync(), j => FormatJointAccount(j, accounts, customers), "joint account", id => _jointAccountService.DeleteAsync(id), "JointAccount");
     }
 
     private async Task<bool> AddJointAccountAsync()
@@ -564,7 +637,7 @@ public sealed class AccountsMenu : SectionMenuBase
             AddedAt = DateTime.UtcNow
         };
         Result<JointAccount> result = await _jointAccountService.CreateAsync(jointAccount);
-        PrintResult(result, "Joint holder added.");
+        PrintResult(result, "Joint holder added.", j => $"Account number: {account.AccountNumber} - Joint holder: {customer.FullName} - Relationship: {j.Relationship} - Can withdraw: {j.CanWithdraw}");
         return true;
     }
 
@@ -572,7 +645,9 @@ public sealed class AccountsMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Edit Joint Account");
         IReadOnlyList<JointAccount> jointAccounts = await _jointAccountService.ListAsync();
-        JointAccount? selected = MenuHelper.PickPaged(jointAccounts, j => $"{j.Relationship} - can withdraw: {j.CanWithdraw}", "joint account");
+        IReadOnlyList<Account> accounts = await _accountService.ListAsync();
+        IReadOnlyList<Customer> customers = await _customerService.ListAsync();
+        JointAccount? selected = MenuHelper.PickPaged(jointAccounts, j => FormatJointAccount(j, accounts, customers), "joint account");
         if (selected is null)
         {
             return true;
@@ -583,7 +658,7 @@ public sealed class AccountsMenu : SectionMenuBase
         bool canWithdraw = MenuHelper.Confirm("Can the joint holder withdraw?");
         selected.CanWithdraw = canWithdraw;
         Result<JointAccount> result = await _jointAccountService.UpdateAsync(selected);
-        PrintResult(result, "Joint account updated.");
+        PrintResult(result, "Joint account updated.", j => $"{FormatJointAccount(j, accounts, customers)} - Relationship: {j.Relationship}");
         return true;
     }
 
@@ -594,11 +669,11 @@ public sealed class AccountsMenu : SectionMenuBase
             new("List scheduled payments (paged)", () => ShowListAsync("Scheduled Payments", () => _scheduledPaymentService.ListAsync(), p => $"{p.Amount:0.00} - {p.PaymentDate:yyyy-MM-dd} - {p.Status}")),
             new("Search scheduled payments", SearchScheduledPaymentAsync),
             new("Add scheduled payment", AddScheduledPaymentAsync),
-            new("View scheduled payment details", () => ViewEntityAsync("View Scheduled Payment", () => _scheduledPaymentService.ListAsync(), p => $"{p.Amount:0.00} - {p.PaymentDate:yyyy-MM-dd}", "scheduled payment", p => { System.Console.WriteLine($"Amount: {p.Amount:0.00}"); System.Console.WriteLine($"Payment date: {p.PaymentDate:yyyy-MM-dd}"); System.Console.WriteLine($"Status: {p.Status}"); System.Console.WriteLine($"Description: {p.Description ?? "-"}"); })),
+            new("View scheduled payment details", () => ViewEntityAsync("View Scheduled Payment", () => _scheduledPaymentService.ListAsync(), p => $"{p.Amount:0.00} - {p.PaymentDate:yyyy-MM-dd} - {p.Status}", "scheduled payment", p => { System.Console.WriteLine($"Amount: {p.Amount:0.00}"); System.Console.WriteLine($"Payment date: {p.PaymentDate:yyyy-MM-dd}"); System.Console.WriteLine($"Status: {p.Status}"); System.Console.WriteLine($"Description: {p.Description ?? "-"}"); })),
             new("Edit scheduled payment", EditScheduledPaymentAsync),
             new("Execute scheduled payment", () => ChangeScheduledPaymentStatusAsync(1)),
             new("Cancel scheduled payment", () => ChangeScheduledPaymentStatusAsync(2)),
-            new("Delete scheduled payment", () => DeleteEntityAsync("Delete Scheduled Payment", () => _scheduledPaymentService.ListAsync(), p => $"{p.Amount:0.00} - {p.PaymentDate:yyyy-MM-dd}", "scheduled payment", id => _scheduledPaymentService.DeleteAsync(id), "ScheduledPayment")),
+            new("Delete scheduled payment", () => DeleteEntityAsync("Delete Scheduled Payment", () => _scheduledPaymentService.ListAsync(), p => $"{p.Amount:0.00} - {p.PaymentDate:yyyy-MM-dd} - {p.Status}", "scheduled payment", id => _scheduledPaymentService.DeleteAsync(id), "ScheduledPayment")),
             new("Restore scheduled payment", () => RestoreEntityAsync("Restore Scheduled Payment", id => _scheduledPaymentService.RestoreAsync(id), "ScheduledPayment"))
         });
     }
@@ -622,7 +697,7 @@ public sealed class AccountsMenu : SectionMenuBase
         }
 
         IReadOnlyList<Beneficiary> beneficiaries = await _beneficiaryService.ListAsync();
-        Beneficiary? beneficiary = MenuHelper.PickPaged(beneficiaries, b => $"{b.Name} - {b.AccountNumber}", "beneficiary");
+        Beneficiary? beneficiary = MenuHelper.PickPaged(beneficiaries, b => $"{b.Name} - {b.AccountNumber} - {b.BankName} - active: {b.IsActive}", "beneficiary");
         if (beneficiary is null)
         {
             return true;
@@ -641,7 +716,7 @@ public sealed class AccountsMenu : SectionMenuBase
             Description = description
         };
         Result<ScheduledPayment> result = await _scheduledPaymentService.CreateAsync(payment);
-        PrintResult(result, "Scheduled payment added.");
+        PrintResult(result, "Scheduled payment added.", p => $"Account number: {account.AccountNumber} - Beneficiary: {beneficiary.Name} - Amount: {p.Amount:0.00} - Payment date: {p.PaymentDate:yyyy-MM-dd} - Status: {p.Status} - Description: {p.Description ?? "-"}");
         return true;
     }
 
@@ -666,7 +741,9 @@ public sealed class AccountsMenu : SectionMenuBase
         }
 
         Result<ScheduledPayment> result = await _scheduledPaymentService.UpdateAsync(selected);
-        PrintResult(result, "Scheduled payment updated.");
+        IReadOnlyList<Account> accounts = await _accountService.ListAsync();
+        IReadOnlyList<Beneficiary> beneficiaries = await _beneficiaryService.ListAsync();
+        PrintResult(result, "Scheduled payment updated.", p => $"Account number: {accounts.FirstOrDefault(a => a.Id == p.AccountId)?.AccountNumber.Value ?? "-"} - Beneficiary: {beneficiaries.FirstOrDefault(b => b.Id == p.BeneficiaryId)?.Name ?? "-"} - Amount: {p.Amount:0.00} - Payment date: {p.PaymentDate:yyyy-MM-dd} - Status: {p.Status} - Description: {p.Description ?? "-"}");
         return true;
     }
 
@@ -683,7 +760,10 @@ public sealed class AccountsMenu : SectionMenuBase
         Result<ScheduledPayment> result = action == 1
             ? await _scheduledPaymentService.ExecuteAsync(selected.Id)
             : await _scheduledPaymentService.CancelAsync(selected.Id);
-        PrintResult(result, "Scheduled payment status updated.");
+        IReadOnlyList<Account> accounts = await _accountService.ListAsync();
+        IReadOnlyList<Beneficiary> beneficiaries = await _beneficiaryService.ListAsync();
+        string scheduledPaymentMessage = action == 1 ? "Scheduled payment executed." : "Scheduled payment cancelled.";
+        PrintResult(result, scheduledPaymentMessage, p => $"Account number: {accounts.FirstOrDefault(a => a.Id == p.AccountId)?.AccountNumber.Value ?? "-"} - Beneficiary: {beneficiaries.FirstOrDefault(b => b.Id == p.BeneficiaryId)?.Name ?? "-"} - Amount: {p.Amount:0.00} - Payment date: {p.PaymentDate:yyyy-MM-dd} - Status: {p.Status}");
         return true;
     }
 
@@ -694,11 +774,11 @@ public sealed class AccountsMenu : SectionMenuBase
             new("List debit authorizations (paged)", () => ShowListAsync("Debit Authorizations", () => _directDebitService.ListAsync(), d => $"{d.MerchantName} - max {d.MaxAmount:0.00} - {d.Frequency} - active: {d.IsActive}")),
             new("Search debit authorizations", SearchDirectDebitAsync),
             new("Add debit authorization", AddDirectDebitAsync),
-            new("View debit authorization details", () => ViewEntityAsync("View Debit Authorization", () => _directDebitService.ListAsync(), d => $"{d.MerchantName} - {d.Frequency}", "debit authorization", d => { System.Console.WriteLine($"Merchant: {d.MerchantName}"); System.Console.WriteLine($"Max amount: {d.MaxAmount:0.00}"); System.Console.WriteLine($"Frequency: {d.Frequency}"); System.Console.WriteLine($"Active: {d.IsActive}"); })),
+            new("View debit authorization details", () => ViewEntityAsync("View Debit Authorization", () => _directDebitService.ListAsync(), d => $"{d.MerchantName} - max {d.MaxAmount:0.00} - {d.Frequency} - active: {d.IsActive}", "debit authorization", d => { System.Console.WriteLine($"Merchant: {d.MerchantName}"); System.Console.WriteLine($"Max amount: {d.MaxAmount:0.00}"); System.Console.WriteLine($"Frequency: {d.Frequency}"); System.Console.WriteLine($"Active: {d.IsActive}"); })),
             new("Edit debit authorization", EditDirectDebitAsync),
             new("Activate debit authorization", () => ChangeDirectDebitStatusAsync(1)),
             new("Deactivate debit authorization", () => ChangeDirectDebitStatusAsync(2)),
-            new("Delete debit authorization", () => DeleteEntityAsync("Delete Debit Authorization", () => _directDebitService.ListAsync(), d => $"{d.MerchantName} - {d.Frequency}", "debit authorization", id => _directDebitService.DeleteAsync(id), "DebitAuthorization")),
+            new("Delete debit authorization", () => DeleteEntityAsync("Delete Debit Authorization", () => _directDebitService.ListAsync(), d => $"{d.MerchantName} - max {d.MaxAmount:0.00} - {d.Frequency} - active: {d.IsActive}", "debit authorization", id => _directDebitService.DeleteAsync(id), "DebitAuthorization")),
             new("Restore debit authorization", () => RestoreEntityAsync("Restore Debit Authorization", id => _directDebitService.RestoreAsync(id), "DebitAuthorization"))
         });
     }
@@ -708,7 +788,7 @@ public sealed class AccountsMenu : SectionMenuBase
         ConsoleHelper.PrintHeader("Search Debit Authorizations");
         string term = MenuHelper.ReadRequiredText("Search term");
         IReadOnlyList<DebitAuthorization> authorizations = await _directDebitService.SearchAsync(term);
-        MenuHelper.BrowsePaged(authorizations, d => $"{d.MerchantName} - max {d.MaxAmount:0.00} - {d.Frequency}", "Search results");
+        MenuHelper.BrowsePaged(authorizations, d => $"{d.MerchantName} - max {d.MaxAmount:0.00} - {d.Frequency} - active: {d.IsActive}", "Search results");
         return true;
     }
 
@@ -733,7 +813,7 @@ public sealed class AccountsMenu : SectionMenuBase
             IsActive = true
         };
         Result<DebitAuthorization> result = await _directDebitService.CreateAsync(authorization);
-        PrintResult(result, "Debit authorization added.");
+        PrintResult(result, "Debit authorization added.", d => $"Account number: {account.AccountNumber} - Merchant: {d.MerchantName} - Max amount: {d.MaxAmount:0.00} - Frequency: {d.Frequency} - Active: {d.IsActive}");
         return true;
     }
 
@@ -741,7 +821,7 @@ public sealed class AccountsMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Edit Debit Authorization");
         IReadOnlyList<DebitAuthorization> authorizations = await _directDebitService.ListAsync();
-        DebitAuthorization? selected = MenuHelper.PickPaged(authorizations, d => $"{d.MerchantName} - {d.Frequency}", "debit authorization");
+        DebitAuthorization? selected = MenuHelper.PickPaged(authorizations, d => $"{d.MerchantName} - max {d.MaxAmount:0.00} - {d.Frequency} - active: {d.IsActive}", "debit authorization");
         if (selected is null)
         {
             return true;
@@ -756,7 +836,8 @@ public sealed class AccountsMenu : SectionMenuBase
         decimal maxAmount = MenuHelper.ReadDecimalOrDefault("Max amount", selected.MaxAmount);
         selected.MaxAmount = maxAmount;
         Result<DebitAuthorization> result = await _directDebitService.UpdateAsync(selected);
-        PrintResult(result, "Debit authorization updated.");
+        IReadOnlyList<Account> accounts = await _accountService.ListAsync();
+        PrintResult(result, "Debit authorization updated.", d => $"Account number: {accounts.FirstOrDefault(a => a.Id == d.AccountId)?.AccountNumber.Value ?? "-"} - Merchant: {d.MerchantName} - Max amount: {d.MaxAmount:0.00} - Frequency: {d.Frequency} - Active: {d.IsActive}");
         return true;
     }
 
@@ -764,14 +845,15 @@ public sealed class AccountsMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader(action == 1 ? "Activate Debit Authorization" : "Deactivate Debit Authorization");
         IReadOnlyList<DebitAuthorization> authorizations = await _directDebitService.ListAsync();
-        DebitAuthorization? selected = MenuHelper.PickPaged(authorizations, d => $"{d.MerchantName} - active: {d.IsActive}", "debit authorization");
+        DebitAuthorization? selected = MenuHelper.PickPaged(authorizations, d => $"{d.MerchantName} - max {d.MaxAmount:0.00} - {d.Frequency} - active: {d.IsActive}", "debit authorization");
         if (selected is null)
         {
             return true;
         }
 
         Result<DebitAuthorization> result = await _directDebitService.SetActiveAsync(selected.Id, action == 1);
-        PrintResult(result, action == 1 ? "Debit authorization activated." : "Debit authorization deactivated.");
+        IReadOnlyList<Account> accounts = await _accountService.ListAsync();
+        PrintResult(result, action == 1 ? "Debit authorization activated." : "Debit authorization deactivated.", d => $"Account number: {accounts.FirstOrDefault(a => a.Id == d.AccountId)?.AccountNumber.Value ?? "-"} - Merchant: {d.MerchantName} - Max amount: {d.MaxAmount:0.00} - Frequency: {d.Frequency} - Active: {d.IsActive}");
         return true;
     }
 
@@ -782,9 +864,9 @@ public sealed class AccountsMenu : SectionMenuBase
             new("List joint account permissions (paged)", () => ShowListAsync("Joint Account Permissions", () => _jointAccountPermissionService.ListAsync(), p => $"{p.PermissionLevel} - max withdrawal {(p.MaxWithdrawal.HasValue ? p.MaxWithdrawal.Value.ToString("0.00") : "none")} - co-approval: {p.RequiresCoApproval}")),
             new("Search joint account permissions", SearchJointPermissionAsync),
             new("Add joint account permission", AddJointPermissionAsync),
-            new("View joint account permission details", () => ViewEntityAsync("View Joint Account Permission", () => _jointAccountPermissionService.ListAsync(), p => $"{p.PermissionLevel}", "permission", PrintJointPermissionDetails)),
+            new("View joint account permission details", ViewJointPermissionAsync),
             new("Edit joint account permission", EditJointPermissionAsync),
-            new("Delete joint account permission", () => DeleteEntityAsync("Delete Joint Account Permission", () => _jointAccountPermissionService.ListAsync(), p => $"{p.PermissionLevel}", "permission", id => _jointAccountPermissionService.DeleteAsync(id), "JointAccountPermission")),
+            new("Delete joint account permission", DeleteJointPermissionAsync),
             new("Restore joint account permission", () => RestoreEntityAsync("Restore Joint Account Permission", id => _jointAccountPermissionService.RestoreAsync(id), "JointAccountPermission")),
             new("Check can withdraw", CheckCanWithdrawAsync)
         });
@@ -797,9 +879,9 @@ public sealed class AccountsMenu : SectionMenuBase
             new("List minor accounts (paged)", () => ShowListAsync("Minor Accounts", () => _minorAccountService.ListAsync(), m => $"{m.MinorFullName} - born {m.MinorBirthDate:yyyy-MM-dd} - daily limit {m.DailyLimit:0.00} - {m.Status}")),
             new("Search minor accounts", SearchMinorAccountAsync),
             new("Add minor account", AddMinorAccountAsync),
-            new("View minor account details", () => ViewEntityAsync("View Minor Account", () => _minorAccountService.ListAsync(), m => $"{m.MinorFullName}", "minor account", PrintMinorAccountDetails)),
+            new("View minor account details", () => ViewEntityAsync("View Minor Account", () => _minorAccountService.ListAsync(), m => $"{m.MinorFullName} - born {m.MinorBirthDate:yyyy-MM-dd} - daily limit {m.DailyLimit:0.00} - {m.Status}", "minor account", PrintMinorAccountDetails)),
             new("Edit minor account", EditMinorAccountAsync),
-            new("Delete minor account", () => DeleteEntityAsync("Delete Minor Account", () => _minorAccountService.ListAsync(), m => $"{m.MinorFullName}", "minor account", id => _minorAccountService.DeleteAsync(id), "MinorAccount")),
+            new("Delete minor account", () => DeleteEntityAsync("Delete Minor Account", () => _minorAccountService.ListAsync(), m => $"{m.MinorFullName} - born {m.MinorBirthDate:yyyy-MM-dd} - daily limit {m.DailyLimit:0.00} - {m.Status}", "minor account", id => _minorAccountService.DeleteAsync(id), "MinorAccount")),
             new("Restore minor account", () => RestoreEntityAsync("Restore Minor Account", id => _minorAccountService.RestoreAsync(id), "MinorAccount")),
             new("Request guardian consent", RequestConsentAsync),
             new("Decide guardian consent", DecideConsentAsync),
@@ -828,15 +910,46 @@ public sealed class AccountsMenu : SectionMenuBase
         string term = MenuHelper.ReadRequiredText("Search term");
         IReadOnlyList<JointAccountPermission> permissions = await _jointAccountPermissionService.ListAsync();
         IReadOnlyList<JointAccountPermission> matched = permissions.Where(p => p.PermissionLevel.ToString().Contains(term, StringComparison.OrdinalIgnoreCase)).ToList();
-        MenuHelper.BrowsePaged(matched, p => $"{p.PermissionLevel} - co-approval: {p.RequiresCoApproval}", "Search results");
+        IReadOnlyList<JointAccount> jointAccounts = await _jointAccountService.ListAsync();
+        IReadOnlyList<Account> accounts = await _accountService.ListAsync();
+        IReadOnlyList<Customer> customers = await _customerService.ListAsync();
+        IReadOnlyList<AppUser> users = await _userService.ListAsync();
+        MenuHelper.BrowsePaged(matched, p => FormatJointPermission(p, jointAccounts, accounts, customers, users), "Search results");
         return true;
+    }
+
+    private async Task<bool> ViewJointPermissionAsync()
+    {
+        IReadOnlyList<JointAccount> jointAccounts = await _jointAccountService.ListAsync();
+        IReadOnlyList<Account> accounts = await _accountService.ListAsync();
+        IReadOnlyList<Customer> customers = await _customerService.ListAsync();
+        IReadOnlyList<AppUser> users = await _userService.ListAsync();
+        return await ViewEntityAsync("View Joint Account Permission", () => _jointAccountPermissionService.ListAsync(), p => FormatJointPermission(p, jointAccounts, accounts, customers, users), "permission", p =>
+        {
+            JointAccount? jointAccount = jointAccounts.FirstOrDefault(j => j.Id == p.JointAccountId);
+            System.Console.WriteLine($"Account number: {(jointAccount is null ? "-" : accounts.FirstOrDefault(a => a.Id == jointAccount.AccountId)?.AccountNumber.Value ?? "-")}");
+            System.Console.WriteLine($"Customer: {(jointAccount is null ? "-" : customers.FirstOrDefault(c => c.Id == jointAccount.CustomerId)?.FullName ?? "-")}");
+            System.Console.WriteLine($"User: {users.FirstOrDefault(u => u.Id == p.AppUserId)?.FullName ?? "-"}");
+            PrintJointPermissionDetails(p);
+        });
+    }
+
+    private async Task<bool> DeleteJointPermissionAsync()
+    {
+        IReadOnlyList<JointAccount> jointAccounts = await _jointAccountService.ListAsync();
+        IReadOnlyList<Account> accounts = await _accountService.ListAsync();
+        IReadOnlyList<Customer> customers = await _customerService.ListAsync();
+        IReadOnlyList<AppUser> users = await _userService.ListAsync();
+        return await DeleteEntityAsync("Delete Joint Account Permission", () => _jointAccountPermissionService.ListAsync(), p => FormatJointPermission(p, jointAccounts, accounts, customers, users), "permission", id => _jointAccountPermissionService.DeleteAsync(id), "JointAccountPermission");
     }
 
     private async Task<bool> AddJointPermissionAsync()
     {
         ConsoleHelper.PrintHeader("Add Joint Account Permission");
         IReadOnlyList<JointAccount> jointAccounts = await _jointAccountService.ListAsync();
-        JointAccount? jointAccount = MenuHelper.PickPaged(jointAccounts, j => $"{j.Relationship} - can withdraw: {j.CanWithdraw}", "joint account");
+        IReadOnlyList<Account> accounts = await _accountService.ListAsync();
+        IReadOnlyList<Customer> customers = await _customerService.ListAsync();
+        JointAccount? jointAccount = MenuHelper.PickPaged(jointAccounts, j => FormatJointAccount(j, accounts, customers), "joint account");
         if (jointAccount is null)
         {
             return true;
@@ -861,7 +974,7 @@ public sealed class AccountsMenu : SectionMenuBase
             RequiresCoApproval = requiresCoApproval
         };
         Result<JointAccountPermission> result = await _jointAccountPermissionService.CreateAsync(permission);
-        PrintResult(result, "Joint account permission added.");
+        PrintResult(result, "Joint account permission added.", p => FormatJointPermission(p, jointAccounts, accounts, customers, users));
         return true;
     }
 
@@ -869,7 +982,11 @@ public sealed class AccountsMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Edit Joint Account Permission");
         IReadOnlyList<JointAccountPermission> permissions = await _jointAccountPermissionService.ListAsync();
-        JointAccountPermission? selected = MenuHelper.PickPaged(permissions, p => $"{p.PermissionLevel}", "permission");
+        IReadOnlyList<JointAccount> jointAccounts = await _jointAccountService.ListAsync();
+        IReadOnlyList<Account> accounts = await _accountService.ListAsync();
+        IReadOnlyList<Customer> customers = await _customerService.ListAsync();
+        IReadOnlyList<AppUser> users = await _userService.ListAsync();
+        JointAccountPermission? selected = MenuHelper.PickPaged(permissions, p => FormatJointPermission(p, jointAccounts, accounts, customers, users), "permission");
         if (selected is null)
         {
             return true;
@@ -878,7 +995,7 @@ public sealed class AccountsMenu : SectionMenuBase
         decimal maxWithdrawal = MenuHelper.ReadDecimalOrDefault("Maximum withdrawal (0 for none)", selected.MaxWithdrawal ?? 0);
         selected.MaxWithdrawal = maxWithdrawal == 0 ? null : maxWithdrawal;
         Result<JointAccountPermission> result = await _jointAccountPermissionService.UpdateAsync(selected);
-        PrintResult(result, "Joint account permission updated.");
+        PrintResult(result, "Joint account permission updated.", p => FormatJointPermission(p, jointAccounts, accounts, customers, users));
         return true;
     }
 
@@ -886,7 +1003,9 @@ public sealed class AccountsMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Check Can Withdraw");
         IReadOnlyList<JointAccount> jointAccounts = await _jointAccountService.ListAsync();
-        JointAccount? jointAccount = MenuHelper.PickPaged(jointAccounts, j => $"{j.Relationship} - can withdraw: {j.CanWithdraw}", "joint account");
+        IReadOnlyList<Account> accounts = await _accountService.ListAsync();
+        IReadOnlyList<Customer> customers = await _customerService.ListAsync();
+        JointAccount? jointAccount = MenuHelper.PickPaged(jointAccounts, j => FormatJointAccount(j, accounts, customers), "joint account");
         if (jointAccount is null)
         {
             return true;
@@ -920,7 +1039,7 @@ public sealed class AccountsMenu : SectionMenuBase
         string term = MenuHelper.ReadRequiredText("Search term");
         IReadOnlyList<MinorAccount> minors = await _minorAccountService.ListAsync();
         IReadOnlyList<MinorAccount> matched = minors.Where(m => m.MinorFullName.Contains(term, StringComparison.OrdinalIgnoreCase)).ToList();
-        MenuHelper.BrowsePaged(matched, m => $"{m.MinorFullName} - {m.Status}", "Search results");
+        MenuHelper.BrowsePaged(matched, m => $"{m.MinorFullName} - born {m.MinorBirthDate:yyyy-MM-dd} - daily limit {m.DailyLimit:0.00} - {m.Status}", "Search results");
         return true;
     }
 
@@ -952,7 +1071,7 @@ public sealed class AccountsMenu : SectionMenuBase
             DailyLimit = dailyLimit
         };
         Result<MinorAccount> result = await _minorAccountService.CreateAsync(minor);
-        PrintResult(result, "Minor account added.");
+        PrintResult(result, "Minor account added.", m => $"Minor name: {m.MinorFullName} - Account number: {account.AccountNumber} - Birth date: {m.MinorBirthDate:yyyy-MM-dd} - Daily limit: {m.DailyLimit:0.00} - Status: {m.Status}");
         return true;
     }
 
@@ -960,7 +1079,7 @@ public sealed class AccountsMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Edit Minor Account");
         IReadOnlyList<MinorAccount> minors = await _minorAccountService.ListAsync();
-        MinorAccount? selected = MenuHelper.PickPaged(minors, m => $"{m.MinorFullName}", "minor account");
+        MinorAccount? selected = MenuHelper.PickPaged(minors, m => $"{m.MinorFullName} - born {m.MinorBirthDate:yyyy-MM-dd} - daily limit {m.DailyLimit:0.00} - {m.Status}", "minor account");
         if (selected is null)
         {
             return true;
@@ -974,7 +1093,8 @@ public sealed class AccountsMenu : SectionMenuBase
 
         selected.DailyLimit = MenuHelper.ReadDecimalOrDefault("Daily limit", selected.DailyLimit);
         Result<MinorAccount> result = await _minorAccountService.UpdateAsync(selected);
-        PrintResult(result, "Minor account updated.");
+        IReadOnlyList<Account> accounts = await _accountService.ListAsync();
+        PrintResult(result, "Minor account updated.", m => $"Minor name: {m.MinorFullName} - Account number: {accounts.FirstOrDefault(a => a.Id == m.AccountId)?.AccountNumber.Value ?? "-"} - Birth date: {m.MinorBirthDate:yyyy-MM-dd} - Daily limit: {m.DailyLimit:0.00} - Status: {m.Status}");
         return true;
     }
 
@@ -982,7 +1102,7 @@ public sealed class AccountsMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Request Guardian Consent");
         IReadOnlyList<MinorAccount> minors = await _minorAccountService.ListAsync();
-        MinorAccount? selected = MenuHelper.PickPaged(minors, m => $"{m.MinorFullName}", "minor account");
+        MinorAccount? selected = MenuHelper.PickPaged(minors, m => $"{m.MinorFullName} - born {m.MinorBirthDate:yyyy-MM-dd} - daily limit {m.DailyLimit:0.00} - {m.Status}", "minor account");
         if (selected is null)
         {
             return true;
@@ -991,7 +1111,7 @@ public sealed class AccountsMenu : SectionMenuBase
         string operation = MenuHelper.ReadRequiredText("Operation");
         decimal amount = MenuHelper.ReadDecimal("Amount");
         Result<GuardianConsent> result = await _minorAccountService.RequestConsentAsync(selected.Id, selected.GuardianCustomerId, operation, amount);
-        PrintResult(result, "Guardian consent requested.");
+        PrintResult(result, "Guardian consent requested.", c => $"Operation: {c.Operation} - Amount: {c.Amount:0.00} - Minor: {selected.MinorFullName} - Status: {c.Status} - Requested date: {c.RequestedDate:yyyy-MM-dd}");
         return true;
     }
 
@@ -999,22 +1119,22 @@ public sealed class AccountsMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Decide Guardian Consent");
         IReadOnlyList<MinorAccount> minors = await _minorAccountService.ListAsync();
-        MinorAccount? selected = MenuHelper.PickPaged(minors, m => $"{m.MinorFullName}", "minor account");
+        MinorAccount? selected = MenuHelper.PickPaged(minors, m => $"{m.MinorFullName} - born {m.MinorBirthDate:yyyy-MM-dd} - daily limit {m.DailyLimit:0.00} - {m.Status}", "minor account");
         if (selected is null)
         {
             return true;
         }
 
         IReadOnlyList<GuardianConsent> consents = await _minorAccountService.ListConsentsAsync(selected.Id);
-        GuardianConsent? consent = MenuHelper.PickPaged(consents, c => $"{c.Operation} - {c.Amount:0.00} - {c.Status}", "consent");
+        GuardianConsent? consent = MenuHelper.PickPaged(consents, c => $"{c.Operation} - {c.Amount:0.00} - {c.Status} - requested {c.RequestedDate:yyyy-MM-dd}", "consent");
         if (consent is null)
         {
             return true;
         }
 
-        bool approve = MenuHelper.Confirm("Approve this operation?");
+        bool approve = MenuHelper.Confirm($"Approve {consent.Operation} for {consent.Amount:0.00}?");
         Result<GuardianConsent> result = await _minorAccountService.DecideConsentAsync(consent.Id, approve);
-        PrintResult(result, approve ? "Guardian consent approved." : "Guardian consent rejected.");
+        PrintResult(result, approve ? "Guardian consent approved." : "Guardian consent rejected.", c => $"Operation: {c.Operation} - Amount: {c.Amount:0.00} - Minor: {selected.MinorFullName} - Status: {c.Status} - Decided date: {(c.DecidedDate.HasValue ? c.DecidedDate.Value.ToString("yyyy-MM-dd HH:mm") : "-")}");
         return true;
     }
 
@@ -1022,7 +1142,7 @@ public sealed class AccountsMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Guardian Consents");
         IReadOnlyList<MinorAccount> minors = await _minorAccountService.ListAsync();
-        MinorAccount? selected = MenuHelper.PickPaged(minors, m => $"{m.MinorFullName}", "minor account");
+        MinorAccount? selected = MenuHelper.PickPaged(minors, m => $"{m.MinorFullName} - born {m.MinorBirthDate:yyyy-MM-dd} - daily limit {m.DailyLimit:0.00} - {m.Status}", "minor account");
         if (selected is null)
         {
             return true;

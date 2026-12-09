@@ -53,9 +53,9 @@ public sealed class InvestmentMenu : SectionMenuBase
             new("List investment funds (paged)", () => ShowListAsync("Investment Funds", () => _fundService.ListAsync(), f => $"{f.FundCode} - {f.Name} - {f.RiskLevel} - unit price {f.UnitPrice:0.00} {f.Currency} - {f.Status}")),
             new("Search investment funds", SearchFundAsync),
             new("Add investment fund", AddFundAsync),
-            new("View investment fund details", () => ViewEntityAsync("View Investment Fund", () => _fundService.ListAsync(), f => $"{f.FundCode} - {f.Name}", "fund", PrintFundDetails)),
+            new("View investment fund details", () => ViewEntityAsync("View Investment Fund", () => _fundService.ListAsync(), f => $"{f.FundCode} - {f.Name} - {f.RiskLevel} - unit price {f.UnitPrice:0.00} {f.Currency} - {f.Status}", "fund", PrintFundDetails)),
             new("Edit investment fund", EditFundAsync),
-            new("Delete investment fund", () => DeleteEntityAsync("Delete Investment Fund", () => _fundService.ListAsync(), f => $"{f.FundCode} - {f.Name}", "fund", id => _fundService.DeleteAsync(id), "InvestmentFund")),
+            new("Delete investment fund", () => DeleteEntityAsync("Delete Investment Fund", () => _fundService.ListAsync(), f => $"{f.FundCode} - {f.Name} - {f.RiskLevel} - unit price {f.UnitPrice:0.00} {f.Currency} - {f.Status}", "fund", id => _fundService.DeleteAsync(id), "InvestmentFund")),
             new("Restore investment fund", () => RestoreEntityAsync("Restore Investment Fund", id => _fundService.RestoreAsync(id), "InvestmentFund")),
             new("Buy fund units", BuyFundUnitsAsync),
             new("Sell fund units", SellFundUnitsAsync),
@@ -71,9 +71,9 @@ public sealed class InvestmentMenu : SectionMenuBase
             new("List insurance policies (paged)", () => ShowListAsync("Insurance Policies", () => _insuranceService.ListAsync(), p => $"{p.PolicyNumber} - {p.PolicyType} - coverage {p.CoverageAmount:0.00} - premium {p.PremiumAmount:0.00} - {p.Status}")),
             new("Search insurance policies", SearchPolicyAsync),
             new("Add insurance policy", AddPolicyAsync),
-            new("View insurance policy details", () => ViewEntityAsync("View Insurance Policy", () => _insuranceService.ListAsync(), p => $"{p.PolicyNumber} - {p.PolicyType}", "policy", PrintPolicyDetails)),
+            new("View insurance policy details", () => ViewEntityAsync("View Insurance Policy", () => _insuranceService.ListAsync(), p => $"{p.PolicyNumber} - {p.PolicyType} - coverage {p.CoverageAmount:0.00} - premium {p.PremiumAmount:0.00} - {p.Status}", "policy", PrintPolicyDetails)),
             new("Edit insurance policy", EditPolicyAsync),
-            new("Delete insurance policy", () => DeleteEntityAsync("Delete Insurance Policy", () => _insuranceService.ListAsync(), p => $"{p.PolicyNumber} - {p.PolicyType}", "policy", id => _insuranceService.DeleteAsync(id), "InsurancePolicy")),
+            new("Delete insurance policy", () => DeleteEntityAsync("Delete Insurance Policy", () => _insuranceService.ListAsync(), p => $"{p.PolicyNumber} - {p.PolicyType} - coverage {p.CoverageAmount:0.00} - premium {p.PremiumAmount:0.00} - {p.Status}", "policy", id => _insuranceService.DeleteAsync(id), "InsurancePolicy")),
             new("Restore insurance policy", () => RestoreEntityAsync("Restore Insurance Policy", id => _insuranceService.RestoreAsync(id), "InsurancePolicy")),
             new("Pay insurance premium", PayPremiumAsync),
             new("File insurance claim", FileClaimAsync),
@@ -90,9 +90,9 @@ public sealed class InvestmentMenu : SectionMenuBase
             new("List mortgages (paged)", () => ShowListAsync("Mortgages", () => _mortgageService.ListAsync(), m => $"{m.PropertyAddress} - loan {m.LoanAmount:0.00} - installment {m.MonthlyPayment:0.00} - {m.Status}")),
             new("Search mortgages", SearchMortgageAsync),
             new("Add mortgage", AddMortgageAsync),
-            new("View mortgage details", () => ViewEntityAsync("View Mortgage", () => _mortgageService.ListAsync(), m => $"{m.PropertyAddress} - {m.LoanAmount:0.00}", "mortgage", PrintMortgageDetails)),
+            new("View mortgage details", () => ViewEntityAsync("View Mortgage", () => _mortgageService.ListAsync(), m => $"{m.PropertyAddress} - {m.LoanAmount:0.00} - installment {m.MonthlyPayment:0.00} - {m.Status}", "mortgage", PrintMortgageDetails)),
             new("Edit mortgage", EditMortgageAsync),
-            new("Delete mortgage", () => DeleteEntityAsync("Delete Mortgage", () => _mortgageService.ListAsync(), m => $"{m.PropertyAddress} - {m.LoanAmount:0.00}", "mortgage", id => _mortgageService.DeleteAsync(id), "Mortgage")),
+            new("Delete mortgage", () => DeleteEntityAsync("Delete Mortgage", () => _mortgageService.ListAsync(), m => $"{m.PropertyAddress} - {m.LoanAmount:0.00} - installment {m.MonthlyPayment:0.00} - {m.Status}", "mortgage", id => _mortgageService.DeleteAsync(id), "Mortgage")),
             new("Restore mortgage", () => RestoreEntityAsync("Restore Mortgage", id => _mortgageService.RestoreAsync(id), "Mortgage")),
             new("Approve mortgage", ApproveMortgageAsync),
             new("Apply mortgage payment", ApplyMortgagePaymentAsync),
@@ -107,9 +107,9 @@ public sealed class InvestmentMenu : SectionMenuBase
             new("List term deposit rate tiers (paged)", () => ShowListAsync("Term Deposit Rate Tiers", () => _rateTierService.ListAsync(), t => $"{t.MinAmount:0.00} - {t.MaxAmount?.ToString("0.00") ?? "no max"} - {t.MinTermMonths} to {t.MaxTermMonths?.ToString() ?? "no max"} months - rate {t.InterestRate:0.00} - active: {t.IsActive}")),
             new("Search term deposit rate tiers", SearchRateTierAsync),
             new("Add term deposit rate tier", AddRateTierAsync),
-            new("View term deposit rate tier details", () => ViewEntityAsync("View Term Deposit Rate Tier", () => _rateTierService.ListAsync(), t => $"{t.MinAmount:0.00} - rate {t.InterestRate:0.00}", "rate tier", PrintRateTierDetails)),
+            new("View term deposit rate tier details", () => ViewEntityAsync("View Term Deposit Rate Tier", () => _rateTierService.ListAsync(), t => $"{t.MinAmount:0.00} - {t.MaxAmount?.ToString("0.00") ?? "no max"} - {t.MinTermMonths} to {t.MaxTermMonths?.ToString() ?? "no max"} months - rate {t.InterestRate:0.00} - active: {t.IsActive}", "rate tier", PrintRateTierDetails)),
             new("Edit term deposit rate tier", EditRateTierAsync),
-            new("Delete term deposit rate tier", () => DeleteEntityAsync("Delete Term Deposit Rate Tier", () => _rateTierService.ListAsync(), t => $"{t.MinAmount:0.00} - rate {t.InterestRate:0.00}", "rate tier", id => _rateTierService.DeleteAsync(id), "TermDepositRateTier")),
+            new("Delete term deposit rate tier", () => DeleteEntityAsync("Delete Term Deposit Rate Tier", () => _rateTierService.ListAsync(), t => $"{t.MinAmount:0.00} - {t.MaxAmount?.ToString("0.00") ?? "no max"} - {t.MinTermMonths} to {t.MaxTermMonths?.ToString() ?? "no max"} months - rate {t.InterestRate:0.00} - active: {t.IsActive}", "rate tier", id => _rateTierService.DeleteAsync(id), "TermDepositRateTier")),
             new("Restore term deposit rate tier", () => RestoreEntityAsync("Restore Term Deposit Rate Tier", id => _rateTierService.RestoreAsync(id), "TermDepositRateTier")),
             new("Get rate for amount and term", GetRateForAsync)
         });
@@ -165,7 +165,7 @@ public sealed class InvestmentMenu : SectionMenuBase
         string term = MenuHelper.ReadRequiredText("Search term");
         IReadOnlyList<InvestmentFund> funds = await _fundService.ListAsync();
         IReadOnlyList<InvestmentFund> matched = funds.Where(f => f.FundCode.Contains(term, StringComparison.OrdinalIgnoreCase) || f.Name.Contains(term, StringComparison.OrdinalIgnoreCase)).ToList();
-        MenuHelper.BrowsePaged(matched, f => $"{f.FundCode} - {f.Name} - {f.RiskLevel} - {f.UnitPrice:0.00}", "Search results");
+        MenuHelper.BrowsePaged(matched, f => $"{f.FundCode} - {f.Name} - {f.RiskLevel} - unit price {f.UnitPrice:0.00} {f.Currency} - {f.Status}", "Search results");
         return true;
     }
 
@@ -186,7 +186,7 @@ public sealed class InvestmentMenu : SectionMenuBase
             Currency = currency
         };
         Result<InvestmentFund> result = await _fundService.CreateAsync(fund);
-        PrintResult(result, "Investment fund added.");
+        PrintResult(result, "Investment fund added.", f => $"Fund code: {f.FundCode} - Name: {f.Name} - Risk level: {f.RiskLevel} - Unit price: {f.UnitPrice:0.00} {f.Currency} - Status: {f.Status}");
         return true;
     }
 
@@ -194,7 +194,7 @@ public sealed class InvestmentMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Edit Investment Fund");
         IReadOnlyList<InvestmentFund> funds = await _fundService.ListAsync();
-        InvestmentFund? selected = MenuHelper.PickPaged(funds, f => $"{f.FundCode} - {f.Name}", "fund");
+        InvestmentFund? selected = MenuHelper.PickPaged(funds, f => $"{f.FundCode} - {f.Name} - {f.RiskLevel} - unit price {f.UnitPrice:0.00} {f.Currency} - {f.Status}", "fund");
         if (selected is null)
         {
             return true;
@@ -220,7 +220,7 @@ public sealed class InvestmentMenu : SectionMenuBase
         }
 
         Result<InvestmentFund> result = await _fundService.UpdateAsync(selected);
-        PrintResult(result, "Investment fund updated.");
+        PrintResult(result, "Investment fund updated.", f => $"Fund code: {f.FundCode} - Name: {f.Name} - Risk level: {f.RiskLevel} - Unit price: {f.UnitPrice:0.00} {f.Currency} - Status: {f.Status}");
         return true;
     }
 
@@ -235,7 +235,7 @@ public sealed class InvestmentMenu : SectionMenuBase
         }
 
         IReadOnlyList<InvestmentFund> funds = await _fundService.ListAsync();
-        InvestmentFund? fund = MenuHelper.PickPaged(funds, f => $"{f.FundCode} - {f.Name} - {f.UnitPrice:0.00}", "fund");
+        InvestmentFund? fund = MenuHelper.PickPaged(funds, f => $"{f.FundCode} - {f.Name} - {f.RiskLevel} - unit price {f.UnitPrice:0.00} {f.Currency} - {f.Status}", "fund");
         if (fund is null)
         {
             return true;
@@ -244,7 +244,7 @@ public sealed class InvestmentMenu : SectionMenuBase
         decimal units = MenuHelper.ReadDecimal("Units");
         decimal unitPrice = MenuHelper.ReadDecimalOrDefault("Unit price", fund.UnitPrice);
         Result<FundHolding> result = await _fundService.BuyAsync(customer.Id, fund.Id, units, unitPrice);
-        PrintResult(result, "Fund units purchased.");
+        PrintResult(result, "Fund units purchased.", h => $"Fund: {fund.FundCode} - {fund.Name} - Units bought: {units:0.0000} - Unit price: {unitPrice:0.00} - Total cost: {units * unitPrice:0.00} - Total units: {h.Units:0.0000} - Average cost: {h.AverageCost:0.00} - Current value: {h.CurrentValue:0.00}");
         return true;
     }
 
@@ -259,7 +259,9 @@ public sealed class InvestmentMenu : SectionMenuBase
         }
 
         IReadOnlyList<FundHolding> holdings = await _fundService.ListHoldingsAsync(customer.Id);
-        FundHolding? holding = MenuHelper.PickPaged(holdings, h => $"Units {h.Units:0.0000} - value {h.CurrentValue:0.00}", "holding");
+        IReadOnlyList<InvestmentFund> funds = await _fundService.ListAsync();
+        Dictionary<Guid, string> fundLabels = funds.ToDictionary(f => f.Id, f => $"{f.FundCode} - {f.Name}");
+        FundHolding? holding = MenuHelper.PickPaged(holdings, h => $"{(fundLabels.ContainsKey(h.FundId) ? fundLabels[h.FundId] + " - " : string.Empty)}Units {h.Units:0.0000} - average cost {h.AverageCost:0.00} - value {h.CurrentValue:0.00}", "holding");
         if (holding is null)
         {
             return true;
@@ -268,7 +270,7 @@ public sealed class InvestmentMenu : SectionMenuBase
         decimal units = MenuHelper.ReadDecimal("Units");
         decimal unitPrice = MenuHelper.ReadDecimal("Unit price");
         Result<FundHolding> result = await _fundService.SellAsync(holding.Id, units, unitPrice);
-        PrintResult(result, "Fund units sold.");
+        PrintResult(result, "Fund units sold.", h => $"Fund: {(fundLabels.ContainsKey(h.FundId) ? fundLabels[h.FundId] : "-")} - Units sold: {units:0.0000} - Unit price: {unitPrice:0.00} - Sale proceeds: {units * unitPrice:0.00} - Remaining units: {h.Units:0.0000} - Average cost: {h.AverageCost:0.00} - Remaining value: {h.CurrentValue:0.00}");
         return true;
     }
 
@@ -276,7 +278,7 @@ public sealed class InvestmentMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Update Unit Price");
         IReadOnlyList<InvestmentFund> funds = await _fundService.ListAsync();
-        InvestmentFund? fund = MenuHelper.PickPaged(funds, f => $"{f.FundCode} - {f.Name} - {f.UnitPrice:0.00}", "fund");
+        InvestmentFund? fund = MenuHelper.PickPaged(funds, f => $"{f.FundCode} - {f.Name} - {f.RiskLevel} - unit price {f.UnitPrice:0.00} {f.Currency} - {f.Status}", "fund");
         if (fund is null)
         {
             return true;
@@ -284,7 +286,7 @@ public sealed class InvestmentMenu : SectionMenuBase
 
         decimal newPrice = MenuHelper.ReadDecimal("New unit price");
         Result<InvestmentFund> result = await _fundService.UpdateUnitPriceAsync(fund.Id, newPrice);
-        PrintResult(result, "Unit price updated.");
+        PrintResult(result, "Unit price updated.", f => $"Fund code: {f.FundCode} - Name: {f.Name} - Risk level: {f.RiskLevel} - Unit price: {f.UnitPrice:0.00} {f.Currency} - Status: {f.Status}");
         return true;
     }
 
@@ -299,7 +301,9 @@ public sealed class InvestmentMenu : SectionMenuBase
         }
 
         IReadOnlyList<FundHolding> holdings = await _fundService.ListHoldingsAsync(selected.Id);
-        MenuHelper.BrowsePaged(holdings, h => $"Units {h.Units:0.0000} - average cost {h.AverageCost:0.00} - value {h.CurrentValue:0.00}", "Customer holdings");
+        IReadOnlyList<InvestmentFund> funds = await _fundService.ListAsync();
+        Dictionary<Guid, string> fundLabels = funds.ToDictionary(f => f.Id, f => $"{f.FundCode} - {f.Name}");
+        MenuHelper.BrowsePaged(holdings, h => $"{(fundLabels.ContainsKey(h.FundId) ? fundLabels[h.FundId] + " - " : string.Empty)}Units {h.Units:0.0000} - average cost {h.AverageCost:0.00} - value {h.CurrentValue:0.00}", "Customer holdings");
         return true;
     }
 
@@ -309,7 +313,7 @@ public sealed class InvestmentMenu : SectionMenuBase
         string term = MenuHelper.ReadRequiredText("Search term");
         IReadOnlyList<InsurancePolicy> policies = await _insuranceService.ListAsync();
         IReadOnlyList<InsurancePolicy> matched = policies.Where(p => p.PolicyNumber.Contains(term, StringComparison.OrdinalIgnoreCase)).ToList();
-        MenuHelper.BrowsePaged(matched, p => $"{p.PolicyNumber} - {p.PolicyType} - {p.Status}", "Search results");
+        MenuHelper.BrowsePaged(matched, p => $"{p.PolicyNumber} - {p.PolicyType} - coverage {p.CoverageAmount:0.00} - premium {p.PremiumAmount:0.00} - {p.Status}", "Search results");
         return true;
     }
 
@@ -345,7 +349,7 @@ public sealed class InvestmentMenu : SectionMenuBase
             EndDate = endDate
         };
         Result<InsurancePolicy> result = await _insuranceService.CreateAsync(policy);
-        PrintResult(result, "Insurance policy added.");
+        PrintResult(result, "Insurance policy added.", p => $"Policy number: {p.PolicyNumber} - Type: {p.PolicyType} - Coverage amount: {p.CoverageAmount:0.00} - Premium amount: {p.PremiumAmount:0.00} - Status: {p.Status}");
         return true;
     }
 
@@ -353,7 +357,7 @@ public sealed class InvestmentMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Edit Insurance Policy");
         IReadOnlyList<InsurancePolicy> policies = await _insuranceService.ListAsync();
-        InsurancePolicy? selected = MenuHelper.PickPaged(policies, p => $"{p.PolicyNumber} - {p.PolicyType}", "policy");
+        InsurancePolicy? selected = MenuHelper.PickPaged(policies, p => $"{p.PolicyNumber} - {p.PolicyType} - coverage {p.CoverageAmount:0.00} - premium {p.PremiumAmount:0.00} - {p.Status}", "policy");
         if (selected is null)
         {
             return true;
@@ -363,7 +367,7 @@ public sealed class InvestmentMenu : SectionMenuBase
         selected.PremiumAmount = MenuHelper.ReadDecimalOrDefault("Premium amount", selected.PremiumAmount);
         selected.EndDate = MenuHelper.ReadDate("End date");
         Result<InsurancePolicy> result = await _insuranceService.UpdateAsync(selected);
-        PrintResult(result, "Insurance policy updated.");
+        PrintResult(result, "Insurance policy updated.", p => $"Policy number: {p.PolicyNumber} - Type: {p.PolicyType} - Coverage amount: {p.CoverageAmount:0.00} - Premium amount: {p.PremiumAmount:0.00} - Status: {p.Status}");
         return true;
     }
 
@@ -371,7 +375,7 @@ public sealed class InvestmentMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Pay Insurance Premium");
         IReadOnlyList<InsurancePolicy> policies = await _insuranceService.ListAsync();
-        InsurancePolicy? policy = MenuHelper.PickPaged(policies, p => $"{p.PolicyNumber} - {p.PolicyType}", "policy");
+        InsurancePolicy? policy = MenuHelper.PickPaged(policies, p => $"{p.PolicyNumber} - {p.PolicyType} - coverage {p.CoverageAmount:0.00} - premium {p.PremiumAmount:0.00} - {p.Status}", "policy");
         if (policy is null)
         {
             return true;
@@ -385,7 +389,7 @@ public sealed class InvestmentMenu : SectionMenuBase
         }
 
         Result<InsurancePremium> result = await _insuranceService.PayPremiumAsync(policy.Id, premium.Id);
-        PrintResult(result, "Insurance premium paid.");
+        PrintResult(result, "Insurance premium paid.", p => $"Due date: {p.DueDate:yyyy-MM-dd} - Amount: {p.Amount:0.00} - Status: {p.Status} - Paid date: {(p.PaidDate.HasValue ? p.PaidDate.Value.ToString("yyyy-MM-dd") : "-")}");
         return true;
     }
 
@@ -393,7 +397,7 @@ public sealed class InvestmentMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("File Insurance Claim");
         IReadOnlyList<InsurancePolicy> policies = await _insuranceService.ListAsync();
-        InsurancePolicy? policy = MenuHelper.PickPaged(policies, p => $"{p.PolicyNumber} - {p.PolicyType}", "policy");
+        InsurancePolicy? policy = MenuHelper.PickPaged(policies, p => $"{p.PolicyNumber} - {p.PolicyType} - coverage {p.CoverageAmount:0.00} - premium {p.PremiumAmount:0.00} - {p.Status}", "policy");
         if (policy is null)
         {
             return true;
@@ -402,7 +406,7 @@ public sealed class InvestmentMenu : SectionMenuBase
         decimal claimAmount = MenuHelper.ReadDecimal("Claim amount");
         string description = MenuHelper.ReadRequiredText("Claim description");
         Result<InsuranceClaim> result = await _insuranceService.FileClaimAsync(policy.Id, claimAmount, description);
-        PrintResult(result, "Insurance claim filed.");
+        PrintResult(result, "Insurance claim filed.", c => $"Claim number: {c.ClaimNumber} - Amount: {c.ClaimAmount:0.00} - Status: {c.Status} - Description: {c.Description}");
         return true;
     }
 
@@ -410,22 +414,22 @@ public sealed class InvestmentMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Decide Insurance Claim");
         IReadOnlyList<InsurancePolicy> policies = await _insuranceService.ListAsync();
-        InsurancePolicy? policy = MenuHelper.PickPaged(policies, p => $"{p.PolicyNumber} - {p.PolicyType}", "policy");
+        InsurancePolicy? policy = MenuHelper.PickPaged(policies, p => $"{p.PolicyNumber} - {p.PolicyType} - coverage {p.CoverageAmount:0.00} - premium {p.PremiumAmount:0.00} - {p.Status}", "policy");
         if (policy is null)
         {
             return true;
         }
 
         IReadOnlyList<InsuranceClaim> claims = await _insuranceService.ListClaimsAsync(policy.Id);
-        InsuranceClaim? claim = MenuHelper.PickPaged(claims, c => $"{c.ClaimNumber} - {c.ClaimAmount:0.00} - {c.Status}", "claim");
+        InsuranceClaim? claim = MenuHelper.PickPaged(claims, c => $"{c.ClaimNumber} - {c.ClaimAmount:0.00} - {c.Status} - {c.Description} - {c.ClaimDate:yyyy-MM-dd}", "claim");
         if (claim is null)
         {
             return true;
         }
 
-        bool approve = MenuHelper.Confirm("Approve this claim?");
+        bool approve = MenuHelper.Confirm($"Approve claim {claim.ClaimNumber} - amount {claim.ClaimAmount:0.00} - {claim.Description}?");
         Result<InsuranceClaim> result = await _insuranceService.DecideClaimAsync(claim.Id, approve);
-        PrintResult(result, approve ? "Insurance claim approved." : "Insurance claim rejected.");
+        PrintResult(result, approve ? "Insurance claim approved." : "Insurance claim rejected.", c => $"Claim number: {c.ClaimNumber} - Amount: {c.ClaimAmount:0.00} - Decision: {c.Status} - Decided date: {(c.DecidedDate.HasValue ? c.DecidedDate.Value.ToString("yyyy-MM-dd") : "-")} - Description: {c.Description}");
         return true;
     }
 
@@ -433,7 +437,7 @@ public sealed class InvestmentMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Insurance Premiums by Policy");
         IReadOnlyList<InsurancePolicy> policies = await _insuranceService.ListAsync();
-        InsurancePolicy? selected = MenuHelper.PickPaged(policies, p => $"{p.PolicyNumber} - {p.PolicyType}", "policy");
+        InsurancePolicy? selected = MenuHelper.PickPaged(policies, p => $"{p.PolicyNumber} - {p.PolicyType} - coverage {p.CoverageAmount:0.00} - premium {p.PremiumAmount:0.00} - {p.Status}", "policy");
         if (selected is null)
         {
             return true;
@@ -448,14 +452,14 @@ public sealed class InvestmentMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Insurance Claims by Policy");
         IReadOnlyList<InsurancePolicy> policies = await _insuranceService.ListAsync();
-        InsurancePolicy? selected = MenuHelper.PickPaged(policies, p => $"{p.PolicyNumber} - {p.PolicyType}", "policy");
+        InsurancePolicy? selected = MenuHelper.PickPaged(policies, p => $"{p.PolicyNumber} - {p.PolicyType} - coverage {p.CoverageAmount:0.00} - premium {p.PremiumAmount:0.00} - {p.Status}", "policy");
         if (selected is null)
         {
             return true;
         }
 
         IReadOnlyList<InsuranceClaim> claims = await _insuranceService.ListClaimsAsync(selected.Id);
-        MenuHelper.BrowsePaged(claims, c => $"{c.ClaimNumber} - {c.ClaimAmount:0.00} - {c.Status}", "Policy claims");
+        MenuHelper.BrowsePaged(claims, c => $"{c.ClaimNumber} - {c.ClaimAmount:0.00} - {c.Status} - {c.Description} - {c.ClaimDate:yyyy-MM-dd}", "Policy claims");
         return true;
     }
 
@@ -465,7 +469,7 @@ public sealed class InvestmentMenu : SectionMenuBase
         string term = MenuHelper.ReadRequiredText("Search term");
         IReadOnlyList<Mortgage> mortgages = await _mortgageService.ListAsync();
         IReadOnlyList<Mortgage> matched = mortgages.Where(m => m.PropertyAddress.Contains(term, StringComparison.OrdinalIgnoreCase)).ToList();
-        MenuHelper.BrowsePaged(matched, m => $"{m.PropertyAddress} - {m.LoanAmount:0.00} - {m.Status}", "Search results");
+        MenuHelper.BrowsePaged(matched, m => $"{m.PropertyAddress} - {m.LoanAmount:0.00} - installment {m.MonthlyPayment:0.00} - {m.Status}", "Search results");
         return true;
     }
 
@@ -499,7 +503,7 @@ public sealed class InvestmentMenu : SectionMenuBase
             EndDate = startDate.AddMonths(termMonths)
         };
         Result<Mortgage> result = await _mortgageService.CreateAsync(mortgage);
-        PrintResult(result, "Mortgage added.");
+        PrintResult(result, "Mortgage added.", m => $"Property address: {m.PropertyAddress} - Property value: {m.PropertyValue:0.00} - Loan amount: {m.LoanAmount:0.00} - Monthly payment: {m.MonthlyPayment:0.00} - Term months: {m.TermMonths} - Status: {m.Status}");
         return true;
     }
 
@@ -507,7 +511,7 @@ public sealed class InvestmentMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Edit Mortgage");
         IReadOnlyList<Mortgage> mortgages = await _mortgageService.ListAsync();
-        Mortgage? selected = MenuHelper.PickPaged(mortgages, m => $"{m.PropertyAddress} - {m.LoanAmount:0.00}", "mortgage");
+        Mortgage? selected = MenuHelper.PickPaged(mortgages, m => $"{m.PropertyAddress} - {m.LoanAmount:0.00} - installment {m.MonthlyPayment:0.00} - {m.Status}", "mortgage");
         if (selected is null)
         {
             return true;
@@ -524,7 +528,7 @@ public sealed class InvestmentMenu : SectionMenuBase
         selected.InterestRate = MenuHelper.ReadDecimalOrDefault("Interest rate", selected.InterestRate);
         selected.MonthlyPayment = Math.Round(selected.LoanAmount * (1 + selected.InterestRate * selected.TermMonths / 12 / 100) / selected.TermMonths, 2, MidpointRounding.AwayFromZero);
         Result<Mortgage> result = await _mortgageService.UpdateAsync(selected);
-        PrintResult(result, "Mortgage updated.");
+        PrintResult(result, "Mortgage updated.", m => $"Property address: {m.PropertyAddress} - Loan amount: {m.LoanAmount:0.00} - Monthly payment: {m.MonthlyPayment:0.00} - Interest rate: {m.InterestRate:0.00} - Status: {m.Status}");
         return true;
     }
 
@@ -532,14 +536,14 @@ public sealed class InvestmentMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Approve Mortgage");
         IReadOnlyList<Mortgage> mortgages = await _mortgageService.ListAsync();
-        Mortgage? selected = MenuHelper.PickPaged(mortgages, m => $"{m.PropertyAddress} - {m.LoanAmount:0.00}", "mortgage");
+        Mortgage? selected = MenuHelper.PickPaged(mortgages, m => $"{m.PropertyAddress} - {m.LoanAmount:0.00} - installment {m.MonthlyPayment:0.00} - {m.Status}", "mortgage");
         if (selected is null)
         {
             return true;
         }
 
         Result<Mortgage> result = await _mortgageService.ApproveAsync(selected.Id);
-        PrintResult(result, "Mortgage approved and payment schedule created.");
+        PrintResult(result, "Mortgage approved and payment schedule created.", m => $"Property address: {m.PropertyAddress} - Loan amount: {m.LoanAmount:0.00} - Monthly payment: {m.MonthlyPayment:0.00} - Payments created: {m.TermMonths} - First installment due: {m.StartDate.AddMonths(1):yyyy-MM-dd} - Status: {m.Status}");
         return true;
     }
 
@@ -547,7 +551,7 @@ public sealed class InvestmentMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Apply Mortgage Payment");
         IReadOnlyList<Mortgage> mortgages = await _mortgageService.ListAsync();
-        Mortgage? selected = MenuHelper.PickPaged(mortgages, m => $"{m.PropertyAddress} - {m.LoanAmount:0.00}", "mortgage");
+        Mortgage? selected = MenuHelper.PickPaged(mortgages, m => $"{m.PropertyAddress} - {m.LoanAmount:0.00} - installment {m.MonthlyPayment:0.00} - {m.Status}", "mortgage");
         if (selected is null)
         {
             return true;
@@ -555,7 +559,7 @@ public sealed class InvestmentMenu : SectionMenuBase
 
         decimal amount = MenuHelper.ReadDecimal("Payment amount");
         Result<Mortgage> result = await _mortgageService.ApplyPaymentAsync(selected.Id, amount);
-        PrintResult(result, "Mortgage payment applied.");
+        PrintResult(result, "Mortgage payment applied.", m => $"Payment amount: {amount:0.00} - Remaining loan amount: {m.LoanAmount:0.00} - Monthly payment: {m.MonthlyPayment:0.00} - Status: {m.Status}");
         return true;
     }
 
@@ -563,7 +567,7 @@ public sealed class InvestmentMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Mortgage Payments");
         IReadOnlyList<Mortgage> mortgages = await _mortgageService.ListAsync();
-        Mortgage? selected = MenuHelper.PickPaged(mortgages, m => $"{m.PropertyAddress} - {m.LoanAmount:0.00}", "mortgage");
+        Mortgage? selected = MenuHelper.PickPaged(mortgages, m => $"{m.PropertyAddress} - {m.LoanAmount:0.00} - installment {m.MonthlyPayment:0.00} - {m.Status}", "mortgage");
         if (selected is null)
         {
             return true;
@@ -580,7 +584,7 @@ public sealed class InvestmentMenu : SectionMenuBase
         string term = MenuHelper.ReadRequiredText("Search term");
         IReadOnlyList<TermDepositRateTier> tiers = await _rateTierService.ListAsync();
         IReadOnlyList<TermDepositRateTier> matched = tiers.Where(t => t.InterestRate.ToString("0.00").Contains(term, StringComparison.OrdinalIgnoreCase)).ToList();
-        MenuHelper.BrowsePaged(matched, t => $"{t.MinAmount:0.00} - rate {t.InterestRate:0.00}", "Search results");
+        MenuHelper.BrowsePaged(matched, t => $"{t.MinAmount:0.00} - {t.MaxAmount?.ToString("0.00") ?? "no max"} - {t.MinTermMonths} to {t.MaxTermMonths?.ToString() ?? "no max"} months - rate {t.InterestRate:0.00} - active: {t.IsActive}", "Search results");
         return true;
     }
 
@@ -603,7 +607,7 @@ public sealed class InvestmentMenu : SectionMenuBase
             IsActive = isActive
         };
         Result<TermDepositRateTier> result = await _rateTierService.CreateAsync(tier);
-        PrintResult(result, "Term deposit rate tier added.");
+        PrintResult(result, "Term deposit rate tier added.", t => $"Minimum amount: {t.MinAmount:0.00} - Maximum amount: {(t.MaxAmount.HasValue ? t.MaxAmount.Value.ToString("0.00") : "no maximum")} - Term: {t.MinTermMonths} to {(t.MaxTermMonths.HasValue ? t.MaxTermMonths.Value.ToString() : "no maximum")} months - Interest rate: {t.InterestRate:0.00} - Is active: {t.IsActive}");
         return true;
     }
 
@@ -611,7 +615,7 @@ public sealed class InvestmentMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Edit Term Deposit Rate Tier");
         IReadOnlyList<TermDepositRateTier> tiers = await _rateTierService.ListAsync();
-        TermDepositRateTier? selected = MenuHelper.PickPaged(tiers, t => $"{t.MinAmount:0.00} - rate {t.InterestRate:0.00}", "rate tier");
+        TermDepositRateTier? selected = MenuHelper.PickPaged(tiers, t => $"{t.MinAmount:0.00} - {t.MaxAmount?.ToString("0.00") ?? "no max"} - {t.MinTermMonths} to {t.MaxTermMonths?.ToString() ?? "no max"} months - rate {t.InterestRate:0.00} - active: {t.IsActive}", "rate tier");
         if (selected is null)
         {
             return true;
@@ -622,7 +626,7 @@ public sealed class InvestmentMenu : SectionMenuBase
         selected.MaxAmount = maxAmount == 0 ? null : maxAmount;
         selected.InterestRate = MenuHelper.ReadDecimalOrDefault("Interest rate", selected.InterestRate);
         Result<TermDepositRateTier> result = await _rateTierService.UpdateAsync(selected);
-        PrintResult(result, "Term deposit rate tier updated.");
+        PrintResult(result, "Term deposit rate tier updated.", t => $"Minimum amount: {t.MinAmount:0.00} - Maximum amount: {(t.MaxAmount.HasValue ? t.MaxAmount.Value.ToString("0.00") : "no maximum")} - Term: {t.MinTermMonths} to {(t.MaxTermMonths.HasValue ? t.MaxTermMonths.Value.ToString() : "no maximum")} months - Interest rate: {t.InterestRate:0.00} - Is active: {t.IsActive}");
         return true;
     }
 
@@ -634,7 +638,7 @@ public sealed class InvestmentMenu : SectionMenuBase
         Result<decimal> result = await _rateTierService.GetRateForAsync(amount, termMonths);
         if (result.IsSuccess)
         {
-            System.Console.WriteLine($"Matching rate: {result.Value:0.00}%");
+            ConsoleHelper.PrintSuccess($"Matching rate: {result.Value:0.00}%");
         }
         else
         {

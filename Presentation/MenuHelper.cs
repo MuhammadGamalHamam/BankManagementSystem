@@ -241,6 +241,7 @@ public static class MenuHelper
             string? input = System.Console.ReadLine()?.Trim().ToLowerInvariant();
             if (input is "0")
             {
+                System.Console.WriteLine("Cancelled.");
                 return null;
             }
 

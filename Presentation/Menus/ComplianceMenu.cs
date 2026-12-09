@@ -75,9 +75,9 @@ public sealed class ComplianceMenu : SectionMenuBase
             new("List account statements (paged)", () => ShowListAsync("Account Statements", () => _accountStatementService.ListAsync(), s => $"{s.StatementMonth:yyyy-MM} - opening {s.OpeningBalance:0.00} - closing {s.ClosingBalance:0.00} - {s.Status}")),
             new("Search account statements", SearchAccountStatementAsync),
             new("Add account statement", AddAccountStatementAsync),
-            new("View account statement details", () => ViewEntityAsync("View Account Statement", () => _accountStatementService.ListAsync(), s => $"{s.StatementMonth:yyyy-MM} - {s.ClosingBalance:0.00}", "account statement", s => { System.Console.WriteLine($"Statement month: {s.StatementMonth:yyyy-MM-dd}"); System.Console.WriteLine($"Opening balance: {s.OpeningBalance:0.00}"); System.Console.WriteLine($"Closing balance: {s.ClosingBalance:0.00}"); System.Console.WriteLine($"Total credits: {s.TotalCredits:0.00}"); System.Console.WriteLine($"Total debits: {s.TotalDebits:0.00}"); System.Console.WriteLine($"Transaction count: {s.TransactionCount}"); System.Console.WriteLine($"Generated date: {s.GeneratedDate:yyyy-MM-dd HH:mm}"); System.Console.WriteLine($"Status: {s.Status}"); })),
+            new("View account statement details", () => ViewEntityAsync("View Account Statement", () => _accountStatementService.ListAsync(), s => $"{s.StatementMonth:yyyy-MM} - opening {s.OpeningBalance:0.00} - closing {s.ClosingBalance:0.00} - {s.Status}", "account statement", s => { System.Console.WriteLine($"Statement month: {s.StatementMonth:yyyy-MM-dd}"); System.Console.WriteLine($"Opening balance: {s.OpeningBalance:0.00}"); System.Console.WriteLine($"Closing balance: {s.ClosingBalance:0.00}"); System.Console.WriteLine($"Total credits: {s.TotalCredits:0.00}"); System.Console.WriteLine($"Total debits: {s.TotalDebits:0.00}"); System.Console.WriteLine($"Transaction count: {s.TransactionCount}"); System.Console.WriteLine($"Generated date: {s.GeneratedDate:yyyy-MM-dd HH:mm}"); System.Console.WriteLine($"Status: {s.Status}"); })),
             new("Edit account statement", EditAccountStatementAsync),
-            new("Delete account statement", () => DeleteEntityAsync("Delete Account Statement", () => _accountStatementService.ListAsync(), s => $"{s.StatementMonth:yyyy-MM} - {s.ClosingBalance:0.00}", "account statement", id => _accountStatementService.DeleteAsync(id), "AccountStatement")),
+            new("Delete account statement", () => DeleteEntityAsync("Delete Account Statement", () => _accountStatementService.ListAsync(), s => $"{s.StatementMonth:yyyy-MM} - opening {s.OpeningBalance:0.00} - closing {s.ClosingBalance:0.00} - {s.Status}", "account statement", id => _accountStatementService.DeleteAsync(id), "AccountStatement")),
             new("Restore account statement", () => RestoreEntityAsync("Restore Account Statement", id => _accountStatementService.RestoreAsync(id), "AccountStatement")),
             new("Generate statement", GenerateAccountStatementAsync),
             new("Send statement", SendAccountStatementAsync)
@@ -121,7 +121,7 @@ public sealed class ComplianceMenu : SectionMenuBase
             Status = AccountStatementStatus.Generated
         };
         Result<AccountStatement> result = await _accountStatementService.CreateAsync(statement);
-        PrintResult(result, "Account statement added.");
+        PrintResult(result, "Account statement added.", s => $"Statement month: {s.StatementMonth:yyyy-MM} - Opening balance: {s.OpeningBalance:0.00} - Closing balance: {s.ClosingBalance:0.00} - Total credits: {s.TotalCredits:0.00} - Total debits: {s.TotalDebits:0.00} - Transactions: {s.TransactionCount} - Status: {s.Status}");
         return true;
     }
 
@@ -129,7 +129,7 @@ public sealed class ComplianceMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Edit Account Statement");
         IReadOnlyList<AccountStatement> statements = await _accountStatementService.ListAsync();
-        AccountStatement? selected = MenuHelper.PickPaged(statements, s => $"{s.StatementMonth:yyyy-MM} - {s.ClosingBalance:0.00} - {s.Status}", "account statement");
+        AccountStatement? selected = MenuHelper.PickPaged(statements, s => $"{s.StatementMonth:yyyy-MM} - opening {s.OpeningBalance:0.00} - closing {s.ClosingBalance:0.00} - {s.Status}", "account statement");
         if (selected is null)
         {
             return true;
@@ -146,7 +146,7 @@ public sealed class ComplianceMenu : SectionMenuBase
         int transactionCount = MenuHelper.ReadInt("Transaction count", 0);
         selected.TransactionCount = transactionCount;
         Result<AccountStatement> result = await _accountStatementService.UpdateAsync(selected);
-        PrintResult(result, "Account statement updated.");
+        PrintResult(result, "Account statement updated.", s => $"Statement month: {s.StatementMonth:yyyy-MM} - Opening balance: {s.OpeningBalance:0.00} - Closing balance: {s.ClosingBalance:0.00} - Total credits: {s.TotalCredits:0.00} - Total debits: {s.TotalDebits:0.00} - Transactions: {s.TransactionCount} - Status: {s.Status}");
         return true;
     }
 
@@ -162,7 +162,7 @@ public sealed class ComplianceMenu : SectionMenuBase
         DateTime monthInput = MenuHelper.ReadDate("Statement month");
         DateTime month = new(monthInput.Year, monthInput.Month, 1);
         Result<AccountStatement> result = await _accountStatementService.GenerateStatementAsync(account.Id, month);
-        PrintResult(result, "Account statement generated.");
+        PrintResult(result, "Account statement generated.", s => $"Statement month: {s.StatementMonth:yyyy-MM} - Opening balance: {s.OpeningBalance:0.00} - Closing balance: {s.ClosingBalance:0.00} - Total credits: {s.TotalCredits:0.00} - Total debits: {s.TotalDebits:0.00} - Transactions: {s.TransactionCount} - Status: {s.Status}");
         return true;
     }
 
@@ -170,14 +170,14 @@ public sealed class ComplianceMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Send Account Statement");
         IReadOnlyList<AccountStatement> statements = await _accountStatementService.ListAsync();
-        AccountStatement? selected = MenuHelper.PickPaged(statements, s => $"{s.StatementMonth:yyyy-MM} - {s.ClosingBalance:0.00} - {s.Status}", "account statement");
+        AccountStatement? selected = MenuHelper.PickPaged(statements, s => $"{s.StatementMonth:yyyy-MM} - opening {s.OpeningBalance:0.00} - closing {s.ClosingBalance:0.00} - {s.Status}", "account statement");
         if (selected is null)
         {
             return true;
         }
 
         Result<AccountStatement> result = await _accountStatementService.SendAsync(selected.Id);
-        PrintResult(result, "Account statement sent.");
+        PrintResult(result, "Account statement sent.", s => $"Statement month: {s.StatementMonth:yyyy-MM} - Opening balance: {s.OpeningBalance:0.00} - Closing balance: {s.ClosingBalance:0.00} - Total credits: {s.TotalCredits:0.00} - Total debits: {s.TotalDebits:0.00} - Transactions: {s.TransactionCount} - Status: {s.Status}");
         return true;
     }
 
@@ -188,9 +188,9 @@ public sealed class ComplianceMenu : SectionMenuBase
             new("List account freezes (paged)", () => ShowListAsync("Account Freezes", () => _accountFreezeService.ListAsync(), f => $"{f.Reason} - {f.FrozenDate:yyyy-MM-dd} - {f.Status}")),
             new("Search account freezes", SearchAccountFreezeAsync),
             new("Add account freeze", AddAccountFreezeAsync),
-            new("View account freeze details", () => ViewEntityAsync("View Account Freeze", () => _accountFreezeService.ListAsync(), f => $"{f.Reason} - {f.Status}", "account freeze", f => { System.Console.WriteLine($"Reason: {f.Reason}"); System.Console.WriteLine($"Frozen date: {f.FrozenDate:yyyy-MM-dd HH:mm}"); System.Console.WriteLine($"Released date: {(f.ReleasedDate.HasValue ? f.ReleasedDate.Value.ToString("yyyy-MM-dd HH:mm") : "-")}"); System.Console.WriteLine($"Status: {f.Status}"); })),
+            new("View account freeze details", () => ViewEntityAsync("View Account Freeze", () => _accountFreezeService.ListAsync(), f => $"{f.Reason} - {f.FrozenDate:yyyy-MM-dd} - {f.Status}", "account freeze", f => { System.Console.WriteLine($"Reason: {f.Reason}"); System.Console.WriteLine($"Frozen date: {f.FrozenDate:yyyy-MM-dd HH:mm}"); System.Console.WriteLine($"Released date: {(f.ReleasedDate.HasValue ? f.ReleasedDate.Value.ToString("yyyy-MM-dd HH:mm") : "-")}"); System.Console.WriteLine($"Status: {f.Status}"); })),
             new("Edit account freeze", EditAccountFreezeAsync),
-            new("Delete account freeze", () => DeleteEntityAsync("Delete Account Freeze", () => _accountFreezeService.ListAsync(), f => $"{f.Reason} - {f.Status}", "account freeze", id => _accountFreezeService.DeleteAsync(id), "AccountFreeze")),
+            new("Delete account freeze", () => DeleteEntityAsync("Delete Account Freeze", () => _accountFreezeService.ListAsync(), f => $"{f.Reason} - {f.FrozenDate:yyyy-MM-dd} - {f.Status}", "account freeze", id => _accountFreezeService.DeleteAsync(id), "AccountFreeze")),
             new("Restore account freeze", () => RestoreEntityAsync("Restore Account Freeze", id => _accountFreezeService.RestoreAsync(id), "AccountFreeze")),
             new("Release freeze", ReleaseAccountFreezeAsync)
         });
@@ -232,7 +232,7 @@ public sealed class ComplianceMenu : SectionMenuBase
             Status = AccountFreezeStatus.Active
         };
         Result<AccountFreeze> result = await _accountFreezeService.CreateAsync(freeze);
-        PrintResult(result, "Account freeze added.");
+        PrintResult(result, "Account freeze added.", f => $"Account: {account.AccountNumber} - Reason: {f.Reason} - Frozen date: {f.FrozenDate:yyyy-MM-dd HH:mm} - Frozen by: {employee.FullName} - Status: {f.Status}");
         return true;
     }
 
@@ -253,7 +253,7 @@ public sealed class ComplianceMenu : SectionMenuBase
         }
 
         Result<AccountFreeze> result = await _accountFreezeService.UpdateAsync(selected);
-        PrintResult(result, "Account freeze updated.");
+        PrintResult(result, "Account freeze updated.", f => $"Reason: {f.Reason} - Frozen date: {f.FrozenDate:yyyy-MM-dd} - Status: {f.Status}");
         return true;
     }
 
@@ -268,7 +268,7 @@ public sealed class ComplianceMenu : SectionMenuBase
         }
 
         Result<AccountFreeze> result = await _accountFreezeService.ReleaseAsync(selected.Id);
-        PrintResult(result, "Account freeze released.");
+        PrintResult(result, "Account freeze released.", f => $"Reason: {f.Reason} - Frozen date: {f.FrozenDate:yyyy-MM-dd} - Released date: {(f.ReleasedDate.HasValue ? f.ReleasedDate.Value.ToString("yyyy-MM-dd HH:mm") : "-")} - Status: {f.Status}");
         return true;
     }
 
@@ -279,9 +279,9 @@ public sealed class ComplianceMenu : SectionMenuBase
             new("List fraud alerts (paged)", () => ShowListAsync("Fraud Alerts", () => _fraudAlertService.ListAsync(), a => $"{a.AlertType} - risk {a.RiskScore} - {a.Status} - {a.CreatedDate:yyyy-MM-dd}")),
             new("Search fraud alerts", SearchFraudAlertAsync),
             new("Add fraud alert", AddFraudAlertAsync),
-            new("View fraud alert details", () => ViewEntityAsync("View Fraud Alert", () => _fraudAlertService.ListAsync(), a => $"{a.AlertType} - risk {a.RiskScore} - {a.Status}", "fraud alert", a => { System.Console.WriteLine($"Account id: {a.AccountId}"); System.Console.WriteLine($"Alert type: {a.AlertType}"); System.Console.WriteLine($"Risk score: {a.RiskScore}"); System.Console.WriteLine($"Description: {a.Description}"); System.Console.WriteLine($"Status: {a.Status}"); System.Console.WriteLine($"Created date: {a.CreatedDate:yyyy-MM-dd HH:mm}"); System.Console.WriteLine($"Resolved date: {(a.ResolvedDate.HasValue ? a.ResolvedDate.Value.ToString("yyyy-MM-dd HH:mm") : "-")}"); })),
+            new("View fraud alert details", () => ViewEntityAsync("View Fraud Alert", () => _fraudAlertService.ListAsync(), a => $"{a.AlertType} - risk {a.RiskScore} - {a.Status} - {a.CreatedDate:yyyy-MM-dd}", "fraud alert", a => { System.Console.WriteLine($"Account id: {a.AccountId}"); System.Console.WriteLine($"Alert type: {a.AlertType}"); System.Console.WriteLine($"Risk score: {a.RiskScore}"); System.Console.WriteLine($"Description: {a.Description}"); System.Console.WriteLine($"Status: {a.Status}"); System.Console.WriteLine($"Created date: {a.CreatedDate:yyyy-MM-dd HH:mm}"); System.Console.WriteLine($"Resolved date: {(a.ResolvedDate.HasValue ? a.ResolvedDate.Value.ToString("yyyy-MM-dd HH:mm") : "-")}"); })),
             new("Edit fraud alert", EditFraudAlertAsync),
-            new("Delete fraud alert", () => DeleteEntityAsync("Delete Fraud Alert", () => _fraudAlertService.ListAsync(), a => $"{a.AlertType} - risk {a.RiskScore} - {a.Status}", "fraud alert", id => _fraudAlertService.DeleteAsync(id), "FraudAlert")),
+            new("Delete fraud alert", () => DeleteEntityAsync("Delete Fraud Alert", () => _fraudAlertService.ListAsync(), a => $"{a.AlertType} - risk {a.RiskScore} - {a.Status} - {a.CreatedDate:yyyy-MM-dd}", "fraud alert", id => _fraudAlertService.DeleteAsync(id), "FraudAlert")),
             new("Restore fraud alert", () => RestoreEntityAsync("Restore Fraud Alert", id => _fraudAlertService.RestoreAsync(id), "FraudAlert")),
             new("Investigate fraud alert", () => ChangeFraudAlertStatusAsync(1)),
             new("Resolve fraud alert", () => ChangeFraudAlertStatusAsync(2)),
@@ -294,7 +294,7 @@ public sealed class ComplianceMenu : SectionMenuBase
         ConsoleHelper.PrintHeader("Search Fraud Alerts");
         string term = MenuHelper.ReadRequiredText("Search term");
         IReadOnlyList<FraudAlert> alerts = await _fraudAlertService.SearchAsync(term);
-        MenuHelper.BrowsePaged(alerts, a => $"{a.AlertType} - risk {a.RiskScore} - {a.Status}", "Search results");
+        MenuHelper.BrowsePaged(alerts, a => $"{a.AlertType} - risk {a.RiskScore} - {a.Status} - {a.CreatedDate:yyyy-MM-dd}", "Search results");
         return true;
     }
 
@@ -320,7 +320,7 @@ public sealed class ComplianceMenu : SectionMenuBase
             CreatedDate = DateTime.UtcNow
         };
         Result<FraudAlert> result = await _fraudAlertService.CreateAsync(alert);
-        PrintResult(result, "Fraud alert added.");
+        PrintResult(result, "Fraud alert added.", a => $"Alert type: {a.AlertType} - Risk score: {a.RiskScore} - Description: {a.Description} - Status: {a.Status} - Created date: {a.CreatedDate:yyyy-MM-dd HH:mm}");
         return true;
     }
 
@@ -328,7 +328,7 @@ public sealed class ComplianceMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Edit Fraud Alert");
         IReadOnlyList<FraudAlert> alerts = await _fraudAlertService.ListAsync();
-        FraudAlert? selected = MenuHelper.PickPaged(alerts, a => $"{a.AlertType} - risk {a.RiskScore} - {a.Status}", "fraud alert");
+        FraudAlert? selected = MenuHelper.PickPaged(alerts, a => $"{a.AlertType} - risk {a.RiskScore} - {a.Status} - {a.CreatedDate:yyyy-MM-dd}", "fraud alert");
         if (selected is null)
         {
             return true;
@@ -347,7 +347,7 @@ public sealed class ComplianceMenu : SectionMenuBase
         }
 
         Result<FraudAlert> result = await _fraudAlertService.UpdateAsync(selected);
-        PrintResult(result, "Fraud alert updated.");
+        PrintResult(result, "Fraud alert updated.", a => $"Alert type: {a.AlertType} - Risk score: {a.RiskScore} - Description: {a.Description} - Status: {a.Status}");
         return true;
     }
 
@@ -355,7 +355,7 @@ public sealed class ComplianceMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Change Fraud Alert Status");
         IReadOnlyList<FraudAlert> alerts = await _fraudAlertService.ListAsync();
-        FraudAlert? selected = MenuHelper.PickPaged(alerts, a => $"{a.AlertType} - risk {a.RiskScore} - {a.Status}", "fraud alert");
+        FraudAlert? selected = MenuHelper.PickPaged(alerts, a => $"{a.AlertType} - risk {a.RiskScore} - {a.Status} - {a.CreatedDate:yyyy-MM-dd}", "fraud alert");
         if (selected is null)
         {
             return true;
@@ -367,7 +367,13 @@ public sealed class ComplianceMenu : SectionMenuBase
             2 => await _fraudAlertService.ResolveAsync(selected.Id),
             _ => await _fraudAlertService.DismissAsync(selected.Id)
         };
-        PrintResult(result, "Fraud alert status updated.");
+        string successMessage = action switch
+        {
+            1 => "Fraud alert under investigation.",
+            2 => "Fraud alert resolved.",
+            _ => "Fraud alert dismissed."
+        };
+        PrintResult(result, successMessage, a => $"Alert type: {a.AlertType} - Risk score: {a.RiskScore} - Status: {a.Status} - Created date: {a.CreatedDate:yyyy-MM-dd}");
         return true;
     }
 
@@ -378,9 +384,9 @@ public sealed class ComplianceMenu : SectionMenuBase
             new("List document verifications (paged)", () => ShowListAsync("Document Verifications", () => _documentVerificationService.ListAsync(), v => $"{v.Status} - {v.VerificationDate:yyyy-MM-dd} - {v.Notes}")),
             new("Search document verifications", SearchDocumentVerificationAsync),
             new("Add document verification", AddDocumentVerificationAsync),
-            new("View document verification details", () => ViewEntityAsync("View Document Verification", () => _documentVerificationService.ListAsync(), v => $"{v.Status} - {v.VerificationDate:yyyy-MM-dd}", "document verification", v => { System.Console.WriteLine($"Customer document id: {v.CustomerDocumentId}"); System.Console.WriteLine($"Verified by: {v.VerifiedBy}"); System.Console.WriteLine($"Verification date: {v.VerificationDate:yyyy-MM-dd HH:mm}"); System.Console.WriteLine($"Status: {v.Status}"); System.Console.WriteLine($"Notes: {v.Notes}"); })),
+            new("View document verification details", () => ViewEntityAsync("View Document Verification", () => _documentVerificationService.ListAsync(), v => $"{v.Status} - {v.VerificationDate:yyyy-MM-dd} - {v.Notes}", "document verification", v => { System.Console.WriteLine($"Customer document id: {v.CustomerDocumentId}"); System.Console.WriteLine($"Verified by: {v.VerifiedBy}"); System.Console.WriteLine($"Verification date: {v.VerificationDate:yyyy-MM-dd HH:mm}"); System.Console.WriteLine($"Status: {v.Status}"); System.Console.WriteLine($"Notes: {v.Notes}"); })),
             new("Edit document verification", EditDocumentVerificationAsync),
-            new("Delete document verification", () => DeleteEntityAsync("Delete Document Verification", () => _documentVerificationService.ListAsync(), v => $"{v.Status} - {v.VerificationDate:yyyy-MM-dd}", "document verification", id => _documentVerificationService.DeleteAsync(id), "DocumentVerification")),
+            new("Delete document verification", () => DeleteEntityAsync("Delete Document Verification", () => _documentVerificationService.ListAsync(), v => $"{v.Status} - {v.VerificationDate:yyyy-MM-dd} - {v.Notes}", "document verification", id => _documentVerificationService.DeleteAsync(id), "DocumentVerification")),
             new("Restore document verification", () => RestoreEntityAsync("Restore Document Verification", id => _documentVerificationService.RestoreAsync(id), "DocumentVerification")),
             new("Verify document", () => ChangeDocumentVerificationStatusAsync(1)),
             new("Reject verification", () => ChangeDocumentVerificationStatusAsync(2))
@@ -423,7 +429,7 @@ public sealed class ComplianceMenu : SectionMenuBase
             Notes = notes ?? string.Empty
         };
         Result<DocumentVerification> result = await _documentVerificationService.CreateAsync(verification);
-        PrintResult(result, "Document verification added.");
+        PrintResult(result, "Document verification added.", v => $"Document type: {document.DocumentType} - Verified by: {employee.FullName} - Verification date: {v.VerificationDate:yyyy-MM-dd HH:mm} - Status: {v.Status} - Notes: {v.Notes}");
         return true;
     }
 
@@ -450,7 +456,7 @@ public sealed class ComplianceMenu : SectionMenuBase
         }
 
         Result<DocumentVerification> result = await _documentVerificationService.UpdateAsync(selected);
-        PrintResult(result, "Document verification updated.");
+        PrintResult(result, "Document verification updated.", v => $"Verification date: {v.VerificationDate:yyyy-MM-dd} - Status: {v.Status} - Notes: {v.Notes}");
         return true;
     }
 
@@ -467,7 +473,8 @@ public sealed class ComplianceMenu : SectionMenuBase
         Result<DocumentVerification> result = action == 1
             ? await _documentVerificationService.VerifyAsync(selected.Id)
             : await _documentVerificationService.RejectAsync(selected.Id);
-        PrintResult(result, "Document verification status updated.");
+        string successMessage = action == 1 ? "Document verified." : "Document verification rejected.";
+        PrintResult(result, successMessage, v => $"Verification date: {v.VerificationDate:yyyy-MM-dd} - Status: {v.Status} - Notes: {v.Notes}");
         return true;
     }
 
@@ -478,9 +485,9 @@ public sealed class ComplianceMenu : SectionMenuBase
             new("List SMS logs (paged)", () => ShowListAsync("SMS Logs", () => _smsLogService.ListAsync(), s => $"{s.PhoneNumber} - {s.Status} - {s.Purpose} - {s.SentDate:yyyy-MM-dd}")),
             new("Search SMS logs", SearchSmsLogAsync),
             new("Add SMS log", AddSmsLogAsync),
-            new("View SMS log details", () => ViewEntityAsync("View SMS Log", () => _smsLogService.ListAsync(), s => $"{s.PhoneNumber} - {s.Status}", "SMS log", s => { System.Console.WriteLine($"Customer id: {s.CustomerId}"); System.Console.WriteLine($"Phone number: {s.PhoneNumber}"); System.Console.WriteLine($"Message: {s.Message}"); System.Console.WriteLine($"Sent date: {s.SentDate:yyyy-MM-dd HH:mm}"); System.Console.WriteLine($"Status: {s.Status}"); System.Console.WriteLine($"Purpose: {s.Purpose}"); })),
+            new("View SMS log details", () => ViewEntityAsync("View SMS Log", () => _smsLogService.ListAsync(), s => $"{s.PhoneNumber} - {s.Status} - {s.Purpose} - {s.SentDate:yyyy-MM-dd}", "SMS log", s => { System.Console.WriteLine($"Customer id: {s.CustomerId}"); System.Console.WriteLine($"Phone number: {s.PhoneNumber}"); System.Console.WriteLine($"Message: {s.Message}"); System.Console.WriteLine($"Sent date: {s.SentDate:yyyy-MM-dd HH:mm}"); System.Console.WriteLine($"Status: {s.Status}"); System.Console.WriteLine($"Purpose: {s.Purpose}"); })),
             new("Edit SMS log", EditSmsLogAsync),
-            new("Delete SMS log", () => DeleteEntityAsync("Delete SMS Log", () => _smsLogService.ListAsync(), s => $"{s.PhoneNumber} - {s.Status}", "SMS log", id => _smsLogService.DeleteAsync(id), "SmsLog")),
+            new("Delete SMS log", () => DeleteEntityAsync("Delete SMS Log", () => _smsLogService.ListAsync(), s => $"{s.PhoneNumber} - {s.Status} - {s.Purpose} - {s.SentDate:yyyy-MM-dd}", "SMS log", id => _smsLogService.DeleteAsync(id), "SmsLog")),
             new("Restore SMS log", () => RestoreEntityAsync("Restore SMS Log", id => _smsLogService.RestoreAsync(id), "SmsLog")),
             new("Mark delivered", () => ChangeSmsLogStatusAsync(1)),
             new("Mark failed", () => ChangeSmsLogStatusAsync(2))
@@ -519,7 +526,7 @@ public sealed class ComplianceMenu : SectionMenuBase
             Purpose = purpose
         };
         Result<SmsLog> result = await _smsLogService.CreateAsync(smsLog);
-        PrintResult(result, "SMS log added.");
+        PrintResult(result, "SMS log added.", s => $"Phone number: {s.PhoneNumber} - Message: {s.Message} - Purpose: {s.Purpose} - Sent date: {s.SentDate:yyyy-MM-dd HH:mm} - Status: {s.Status}");
         return true;
     }
 
@@ -527,7 +534,7 @@ public sealed class ComplianceMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Edit SMS Log");
         IReadOnlyList<SmsLog> smsLogs = await _smsLogService.ListAsync();
-        SmsLog? selected = MenuHelper.PickPaged(smsLogs, s => $"{s.PhoneNumber} - {s.Status} - {s.Purpose}", "SMS log");
+        SmsLog? selected = MenuHelper.PickPaged(smsLogs, s => $"{s.PhoneNumber} - {s.Status} - {s.Purpose} - {s.SentDate:yyyy-MM-dd}", "SMS log");
         if (selected is null)
         {
             return true;
@@ -546,7 +553,7 @@ public sealed class ComplianceMenu : SectionMenuBase
         }
 
         Result<SmsLog> result = await _smsLogService.UpdateAsync(selected);
-        PrintResult(result, "SMS log updated.");
+        PrintResult(result, "SMS log updated.", s => $"Phone number: {s.PhoneNumber} - Message: {s.Message} - Purpose: {s.Purpose} - Sent date: {s.SentDate:yyyy-MM-dd HH:mm} - Status: {s.Status}");
         return true;
     }
 
@@ -554,7 +561,7 @@ public sealed class ComplianceMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Change SMS Log Status");
         IReadOnlyList<SmsLog> smsLogs = await _smsLogService.ListAsync();
-        SmsLog? selected = MenuHelper.PickPaged(smsLogs, s => $"{s.PhoneNumber} - {s.Status} - {s.Purpose}", "SMS log");
+        SmsLog? selected = MenuHelper.PickPaged(smsLogs, s => $"{s.PhoneNumber} - {s.Status} - {s.Purpose} - {s.SentDate:yyyy-MM-dd}", "SMS log");
         if (selected is null)
         {
             return true;
@@ -563,7 +570,8 @@ public sealed class ComplianceMenu : SectionMenuBase
         Result<SmsLog> result = action == 1
             ? await _smsLogService.MarkDeliveredAsync(selected.Id)
             : await _smsLogService.MarkFailedAsync(selected.Id);
-        PrintResult(result, "SMS log status updated.");
+        string successMessage = action == 1 ? "SMS marked as delivered." : "SMS marked as failed.";
+        PrintResult(result, successMessage, s => $"Phone number: {s.PhoneNumber} - Purpose: {s.Purpose} - Sent date: {s.SentDate:yyyy-MM-dd HH:mm} - Status: {s.Status}");
         return true;
     }
 
@@ -574,9 +582,9 @@ public sealed class ComplianceMenu : SectionMenuBase
             new("List tax deductions (paged)", () => ShowListAsync("Tax Deductions", () => _taxDeductionService.ListAsync(), t => $"{t.TaxYear} - {t.InterestAmount:0.00} - tax {t.TaxAmount:0.00} - {t.Status}")),
             new("Search tax deductions", SearchTaxDeductionAsync),
             new("Add tax deduction", AddTaxDeductionAsync),
-            new("View tax deduction details", () => ViewEntityAsync("View Tax Deduction", () => _taxDeductionService.ListAsync(), t => $"{t.TaxYear} - tax {t.TaxAmount:0.00}", "tax deduction", t => { System.Console.WriteLine($"Account id: {t.AccountId}"); System.Console.WriteLine($"Tax year: {t.TaxYear}"); System.Console.WriteLine($"Interest amount: {t.InterestAmount:0.00}"); System.Console.WriteLine($"Tax rate: {t.TaxRate:0.00}"); System.Console.WriteLine($"Tax amount: {t.TaxAmount:0.00}"); System.Console.WriteLine($"Deducted date: {t.DeductedDate:yyyy-MM-dd}"); System.Console.WriteLine($"Status: {t.Status}"); })),
+            new("View tax deduction details", () => ViewEntityAsync("View Tax Deduction", () => _taxDeductionService.ListAsync(), t => $"{t.TaxYear} - {t.InterestAmount:0.00} - tax {t.TaxAmount:0.00} - {t.Status}", "tax deduction", t => { System.Console.WriteLine($"Account id: {t.AccountId}"); System.Console.WriteLine($"Tax year: {t.TaxYear}"); System.Console.WriteLine($"Interest amount: {t.InterestAmount:0.00}"); System.Console.WriteLine($"Tax rate: {t.TaxRate:0.00}"); System.Console.WriteLine($"Tax amount: {t.TaxAmount:0.00}"); System.Console.WriteLine($"Deducted date: {t.DeductedDate:yyyy-MM-dd}"); System.Console.WriteLine($"Status: {t.Status}"); })),
             new("Edit tax deduction", EditTaxDeductionAsync),
-            new("Delete tax deduction", () => DeleteEntityAsync("Delete Tax Deduction", () => _taxDeductionService.ListAsync(), t => $"{t.TaxYear} - tax {t.TaxAmount:0.00}", "tax deduction", id => _taxDeductionService.DeleteAsync(id), "TaxDeduction")),
+            new("Delete tax deduction", () => DeleteEntityAsync("Delete Tax Deduction", () => _taxDeductionService.ListAsync(), t => $"{t.TaxYear} - {t.InterestAmount:0.00} - tax {t.TaxAmount:0.00} - {t.Status}", "tax deduction", id => _taxDeductionService.DeleteAsync(id), "TaxDeduction")),
             new("Restore tax deduction", () => RestoreEntityAsync("Restore Tax Deduction", id => _taxDeductionService.RestoreAsync(id), "TaxDeduction")),
             new("Refund tax", RefundTaxDeductionAsync)
         });
@@ -614,7 +622,7 @@ public sealed class ComplianceMenu : SectionMenuBase
             Status = TaxDeductionStatus.Deducted
         };
         Result<TaxDeduction> result = await _taxDeductionService.CreateAsync(taxDeduction);
-        PrintResult(result, "Tax deduction added.");
+        PrintResult(result, "Tax deduction added.", t => $"Tax year: {t.TaxYear} - Interest amount: {t.InterestAmount:0.00} - Tax rate: {t.TaxRate:0.00}% - Tax amount: {t.TaxAmount:0.00} - Status: {t.Status}");
         return true;
     }
 
@@ -622,7 +630,7 @@ public sealed class ComplianceMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Edit Tax Deduction");
         IReadOnlyList<TaxDeduction> taxDeductions = await _taxDeductionService.ListAsync();
-        TaxDeduction? selected = MenuHelper.PickPaged(taxDeductions, t => $"{t.TaxYear} - tax {t.TaxAmount:0.00} - {t.Status}", "tax deduction");
+        TaxDeduction? selected = MenuHelper.PickPaged(taxDeductions, t => $"{t.TaxYear} - {t.InterestAmount:0.00} - tax {t.TaxAmount:0.00} - {t.Status}", "tax deduction");
         if (selected is null)
         {
             return true;
@@ -643,7 +651,7 @@ public sealed class ComplianceMenu : SectionMenuBase
         }
 
         Result<TaxDeduction> result = await _taxDeductionService.UpdateAsync(selected);
-        PrintResult(result, "Tax deduction updated.");
+        PrintResult(result, "Tax deduction updated.", t => $"Tax year: {t.TaxYear} - Interest amount: {t.InterestAmount:0.00} - Tax rate: {t.TaxRate:0.00}% - Tax amount: {t.TaxAmount:0.00} - Status: {t.Status}");
         return true;
     }
 
@@ -651,14 +659,14 @@ public sealed class ComplianceMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Refund Tax Deduction");
         IReadOnlyList<TaxDeduction> taxDeductions = await _taxDeductionService.ListAsync();
-        TaxDeduction? selected = MenuHelper.PickPaged(taxDeductions, t => $"{t.TaxYear} - tax {t.TaxAmount:0.00} - {t.Status}", "tax deduction");
+        TaxDeduction? selected = MenuHelper.PickPaged(taxDeductions, t => $"{t.TaxYear} - {t.InterestAmount:0.00} - tax {t.TaxAmount:0.00} - {t.Status}", "tax deduction");
         if (selected is null)
         {
             return true;
         }
 
         Result<TaxDeduction> result = await _taxDeductionService.RefundAsync(selected.Id);
-        PrintResult(result, "Tax deduction refunded.");
+        PrintResult(result, "Tax deduction refunded.", t => $"Tax year: {t.TaxYear} - Interest amount: {t.InterestAmount:0.00} - Tax rate: {t.TaxRate:0.00}% - Tax amount: {t.TaxAmount:0.00} - Deducted date: {t.DeductedDate:yyyy-MM-dd} - Status: {t.Status}");
         return true;
     }
 
@@ -669,9 +677,9 @@ public sealed class ComplianceMenu : SectionMenuBase
             new("List complaint escalations (paged)", () => ShowListAsync("Complaint Escalations", () => _complaintEscalationService.ListAsync(), e => $"Level {e.FromLevel} -> {e.ToLevel} - {e.Reason} - {e.EscalatedDate:yyyy-MM-dd}")),
             new("Search complaint escalations", SearchComplaintEscalationAsync),
             new("Escalate complaint", EscalateComplaintAsync),
-            new("View complaint escalation details", () => ViewEntityAsync("View Complaint Escalation", () => _complaintEscalationService.ListAsync(), e => $"Level {e.FromLevel} -> {e.ToLevel} - {e.Reason}", "complaint escalation", e => { System.Console.WriteLine($"Complaint id: {e.ComplaintId}"); System.Console.WriteLine($"From level: {e.FromLevel}"); System.Console.WriteLine($"To level: {e.ToLevel}"); System.Console.WriteLine($"Reason: {e.Reason}"); System.Console.WriteLine($"Escalated date: {e.EscalatedDate:yyyy-MM-dd HH:mm}"); System.Console.WriteLine($"Escalated by: {e.EscalatedBy}"); })),
+            new("View complaint escalation details", () => ViewEntityAsync("View Complaint Escalation", () => _complaintEscalationService.ListAsync(), e => $"Level {e.FromLevel} -> {e.ToLevel} - {e.Reason} - {e.EscalatedDate:yyyy-MM-dd}", "complaint escalation", e => { System.Console.WriteLine($"Complaint id: {e.ComplaintId}"); System.Console.WriteLine($"From level: {e.FromLevel}"); System.Console.WriteLine($"To level: {e.ToLevel}"); System.Console.WriteLine($"Reason: {e.Reason}"); System.Console.WriteLine($"Escalated date: {e.EscalatedDate:yyyy-MM-dd HH:mm}"); System.Console.WriteLine($"Escalated by: {e.EscalatedBy}"); })),
             new("Edit complaint escalation", EditComplaintEscalationAsync),
-            new("Delete complaint escalation", () => DeleteEntityAsync("Delete Complaint Escalation", () => _complaintEscalationService.ListAsync(), e => $"Level {e.FromLevel} -> {e.ToLevel} - {e.Reason}", "complaint escalation", id => _complaintEscalationService.DeleteAsync(id), "ComplaintEscalation")),
+            new("Delete complaint escalation", () => DeleteEntityAsync("Delete Complaint Escalation", () => _complaintEscalationService.ListAsync(), e => $"Level {e.FromLevel} -> {e.ToLevel} - {e.Reason} - {e.EscalatedDate:yyyy-MM-dd}", "complaint escalation", id => _complaintEscalationService.DeleteAsync(id), "ComplaintEscalation")),
             new("Restore complaint escalation", () => RestoreEntityAsync("Restore Complaint Escalation", id => _complaintEscalationService.RestoreAsync(id), "ComplaintEscalation")),
             new("List escalations by complaint", ListEscalationsByComplaintAsync),
             new("List overdue complaints (SLA)", ListOverdueComplaintsAsync)
@@ -701,7 +709,7 @@ public sealed class ComplianceMenu : SectionMenuBase
         string reason = MenuHelper.ReadRequiredText("Reason");
         string escalatedBy = MenuHelper.ReadRequiredText("Escalated by");
         Result<ComplaintEscalation> result = await _complaintEscalationService.EscalateAsync(complaint.Id, reason, escalatedBy);
-        PrintResult(result, "Complaint escalated.");
+        PrintResult(result, "Complaint escalated.", e => $"Complaint: {complaint.Subject} - Level: {e.FromLevel} -> {e.ToLevel} - Reason: {e.Reason} - Escalated by: {e.EscalatedBy} - Escalated date: {e.EscalatedDate:yyyy-MM-dd HH:mm}");
         return true;
     }
 
@@ -709,7 +717,7 @@ public sealed class ComplianceMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Edit Complaint Escalation");
         IReadOnlyList<ComplaintEscalation> escalations = await _complaintEscalationService.ListAsync();
-        ComplaintEscalation? selected = MenuHelper.PickPaged(escalations, e => $"Level {e.FromLevel} -> {e.ToLevel} - {e.Reason}", "complaint escalation");
+        ComplaintEscalation? selected = MenuHelper.PickPaged(escalations, e => $"Level {e.FromLevel} -> {e.ToLevel} - {e.Reason} - {e.EscalatedDate:yyyy-MM-dd}", "complaint escalation");
         if (selected is null)
         {
             return true;
@@ -728,7 +736,7 @@ public sealed class ComplianceMenu : SectionMenuBase
         }
 
         Result<ComplaintEscalation> result = await _complaintEscalationService.UpdateAsync(selected);
-        PrintResult(result, "Complaint escalation updated.");
+        PrintResult(result, "Complaint escalation updated.", e => $"Level: {e.FromLevel} -> {e.ToLevel} - Reason: {e.Reason} - Escalated by: {e.EscalatedBy} - Escalated date: {e.EscalatedDate:yyyy-MM-dd}");
         return true;
     }
 
@@ -762,9 +770,9 @@ public sealed class ComplianceMenu : SectionMenuBase
             new("List document expiry alerts (paged)", () => ShowListAsync("Document Expiry Alerts", () => _documentExpiryService.ListAsync(), a => $"{a.ExpiryDate:yyyy-MM-dd} - {a.Status} - {a.AlertDaysBefore} days before")),
             new("Search document expiry alerts", SearchDocumentExpiryAlertAsync),
             new("Add document expiry alert", AddDocumentExpiryAlertAsync),
-            new("View document expiry alert details", () => ViewEntityAsync("View Document Expiry Alert", () => _documentExpiryService.ListAsync(), a => $"{a.ExpiryDate:yyyy-MM-dd} - {a.Status}", "document expiry alert", a => { System.Console.WriteLine($"Document id: {a.DocumentId}"); System.Console.WriteLine($"Expiry date: {a.ExpiryDate:yyyy-MM-dd}"); System.Console.WriteLine($"Alert days before: {a.AlertDaysBefore}"); System.Console.WriteLine($"Status: {a.Status}"); System.Console.WriteLine($"Notified date: {(a.NotifiedDate.HasValue ? a.NotifiedDate.Value.ToString("yyyy-MM-dd HH:mm") : "-")}"); })),
+            new("View document expiry alert details", () => ViewEntityAsync("View Document Expiry Alert", () => _documentExpiryService.ListAsync(), a => $"{a.ExpiryDate:yyyy-MM-dd} - {a.Status} - {a.AlertDaysBefore} days before", "document expiry alert", a => { System.Console.WriteLine($"Document id: {a.DocumentId}"); System.Console.WriteLine($"Expiry date: {a.ExpiryDate:yyyy-MM-dd}"); System.Console.WriteLine($"Alert days before: {a.AlertDaysBefore}"); System.Console.WriteLine($"Status: {a.Status}"); System.Console.WriteLine($"Notified date: {(a.NotifiedDate.HasValue ? a.NotifiedDate.Value.ToString("yyyy-MM-dd HH:mm") : "-")}"); })),
             new("Edit document expiry alert", EditDocumentExpiryAlertAsync),
-            new("Delete document expiry alert", () => DeleteEntityAsync("Delete Document Expiry Alert", () => _documentExpiryService.ListAsync(), a => $"{a.ExpiryDate:yyyy-MM-dd} - {a.Status}", "document expiry alert", id => _documentExpiryService.DeleteAsync(id), "DocumentExpiryAlert")),
+            new("Delete document expiry alert", () => DeleteEntityAsync("Delete Document Expiry Alert", () => _documentExpiryService.ListAsync(), a => $"{a.ExpiryDate:yyyy-MM-dd} - {a.Status} - {a.AlertDaysBefore} days before", "document expiry alert", id => _documentExpiryService.DeleteAsync(id), "DocumentExpiryAlert")),
             new("Restore document expiry alert", () => RestoreEntityAsync("Restore Document Expiry Alert", id => _documentExpiryService.RestoreAsync(id), "DocumentExpiryAlert")),
             new("Check expiring documents", CheckExpiringDocumentsAsync),
             new("Mark alert as notified", MarkAlertNotifiedAsync)
@@ -802,7 +810,7 @@ public sealed class ComplianceMenu : SectionMenuBase
             NotifiedDate = null
         };
         Result<DocumentExpiryAlert> result = await _documentExpiryService.CreateAsync(alert);
-        PrintResult(result, "Document expiry alert added.");
+        PrintResult(result, "Document expiry alert added.", a => $"Document type: {document.DocumentType} - Expiry date: {a.ExpiryDate:yyyy-MM-dd} - Alert days before: {a.AlertDaysBefore} - Status: {a.Status}");
         return true;
     }
 
@@ -810,7 +818,7 @@ public sealed class ComplianceMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Edit Document Expiry Alert");
         IReadOnlyList<DocumentExpiryAlert> alerts = await _documentExpiryService.ListAsync();
-        DocumentExpiryAlert? selected = MenuHelper.PickPaged(alerts, a => $"{a.ExpiryDate:yyyy-MM-dd} - {a.Status}", "document expiry alert");
+        DocumentExpiryAlert? selected = MenuHelper.PickPaged(alerts, a => $"{a.ExpiryDate:yyyy-MM-dd} - {a.Status} - {a.AlertDaysBefore} days before", "document expiry alert");
         if (selected is null)
         {
             return true;
@@ -829,7 +837,7 @@ public sealed class ComplianceMenu : SectionMenuBase
         }
 
         Result<DocumentExpiryAlert> result = await _documentExpiryService.UpdateAsync(selected);
-        PrintResult(result, "Document expiry alert updated.");
+        PrintResult(result, "Document expiry alert updated.", a => $"Expiry date: {a.ExpiryDate:yyyy-MM-dd} - Alert days before: {a.AlertDaysBefore} - Status: {a.Status}");
         return true;
     }
 
@@ -846,14 +854,14 @@ public sealed class ComplianceMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Mark Alert as Notified");
         IReadOnlyList<DocumentExpiryAlert> alerts = await _documentExpiryService.ListAsync();
-        DocumentExpiryAlert? selected = MenuHelper.PickPaged(alerts, a => $"{a.ExpiryDate:yyyy-MM-dd} - {a.Status}", "document expiry alert");
+        DocumentExpiryAlert? selected = MenuHelper.PickPaged(alerts, a => $"{a.ExpiryDate:yyyy-MM-dd} - {a.Status} - {a.AlertDaysBefore} days before", "document expiry alert");
         if (selected is null)
         {
             return true;
         }
 
         Result<DocumentExpiryAlert> result = await _documentExpiryService.MarkNotifiedAsync(selected.Id);
-        PrintResult(result, "Alert marked as notified.");
+        PrintResult(result, "Alert marked as notified.", a => $"Expiry date: {a.ExpiryDate:yyyy-MM-dd} - Alert days before: {a.AlertDaysBefore} - Status: {a.Status} - Notified date: {(a.NotifiedDate.HasValue ? a.NotifiedDate.Value.ToString("yyyy-MM-dd HH:mm") : "-")}");
         return true;
     }
 }

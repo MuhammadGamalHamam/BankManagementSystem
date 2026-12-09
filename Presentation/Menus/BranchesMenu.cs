@@ -57,9 +57,9 @@ public sealed class BranchesMenu : SectionMenuBase
         {
             new("List branches (paged)", () => ShowListAsync("Branches", () => _branchService.ListAsync(), b => $"{b.BranchCode} - {b.Name} - {b.City} - {b.Phone}")),
             new("Add branch", AddBranchAsync),
-            new("View branch details", () => ViewEntityAsync("View Branch", () => _branchService.ListAsync(), b => $"{b.BranchCode} - {b.Name}", "branch", b => { System.Console.WriteLine($"Code: {b.BranchCode}"); System.Console.WriteLine($"Name: {b.Name}"); System.Console.WriteLine($"City: {b.City}"); System.Console.WriteLine($"Address: {b.Address}"); System.Console.WriteLine($"Phone: {b.Phone}"); })),
+            new("View branch details", () => ViewEntityAsync("View Branch", () => _branchService.ListAsync(), b => $"{b.BranchCode} - {b.Name} - {b.City} - {b.Phone}", "branch", b => { System.Console.WriteLine($"Code: {b.BranchCode}"); System.Console.WriteLine($"Name: {b.Name}"); System.Console.WriteLine($"City: {b.City}"); System.Console.WriteLine($"Address: {b.Address}"); System.Console.WriteLine($"Phone: {b.Phone}"); })),
             new("Edit branch", EditBranchAsync),
-            new("Delete branch", () => DeleteEntityAsync("Delete Branch", () => _branchService.ListAsync(), b => $"{b.BranchCode} - {b.Name}", "branch", id => _branchService.DeleteAsync(id), "Branch")),
+            new("Delete branch", () => DeleteEntityAsync("Delete Branch", () => _branchService.ListAsync(), b => $"{b.BranchCode} - {b.Name} - {b.City} - {b.Phone}", "branch", id => _branchService.DeleteAsync(id), "Branch")),
             new("Restore branch", () => RestoreEntityAsync("Restore Branch", id => _branchService.RestoreAsync(id), "Branch")),
             new("Employees", () => RunSubmenuAsync(BuildEmployeesMenu())),
             new("Payrolls", () => RunSubmenuAsync(BuildPayrollsMenu())),
@@ -91,7 +91,7 @@ public sealed class BranchesMenu : SectionMenuBase
             Phone = phone
         };
         Result<Branch> result = await _branchService.CreateAsync(branch);
-        PrintResult(result, "Branch added.");
+        PrintResult(result, "Branch added.", b => $"Branch code: {b.BranchCode} - Name: {b.Name} - City: {b.City}");
         return true;
     }
 
@@ -99,7 +99,7 @@ public sealed class BranchesMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Edit Branch");
         IReadOnlyList<Branch> branches = await _branchService.ListAsync();
-        Branch? selected = MenuHelper.PickPaged(branches, b => $"{b.BranchCode} - {b.Name}", "branch");
+        Branch? selected = MenuHelper.PickPaged(branches, b => $"{b.BranchCode} - {b.Name} - {b.City} - {b.Phone}", "branch");
         if (selected is null)
         {
             return true;
@@ -130,7 +130,7 @@ public sealed class BranchesMenu : SectionMenuBase
         }
 
         Result<Branch> result = await _branchService.UpdateAsync(selected);
-        PrintResult(result, "Branch updated.");
+        PrintResult(result, "Branch updated.", b => $"Branch code: {b.BranchCode} - Name: {b.Name} - City: {b.City}");
         return true;
     }
 
@@ -141,9 +141,9 @@ public sealed class BranchesMenu : SectionMenuBase
             new("List employees (paged)", () => ShowListAsync("Employees", () => _employeeService.ListAsync(), e => $"{e.FullName} - {e.JobTitle} - salary {e.Salary:0.00} - active: {e.IsActive}")),
             new("List employees by branch", ListEmployeesByBranchAsync),
             new("Add employee", AddEmployeeAsync),
-            new("View employee details", () => ViewEntityAsync("View Employee", () => _employeeService.ListAsync(), e => $"{e.FullName} - {e.JobTitle}", "employee", e => { System.Console.WriteLine($"Name: {e.FullName}"); System.Console.WriteLine($"Job title: {e.JobTitle}"); System.Console.WriteLine($"Salary: {e.Salary:0.00}"); System.Console.WriteLine($"Hire date: {e.HireDate:yyyy-MM-dd}"); System.Console.WriteLine($"Mobile: {e.Mobile}"); System.Console.WriteLine($"Email: {e.Email}"); System.Console.WriteLine($"Active: {e.IsActive}"); })),
+            new("View employee details", () => ViewEntityAsync("View Employee", () => _employeeService.ListAsync(), e => $"{e.FullName} - {e.JobTitle} - salary {e.Salary:0.00} - active: {e.IsActive}", "employee", e => { System.Console.WriteLine($"Name: {e.FullName}"); System.Console.WriteLine($"Job title: {e.JobTitle}"); System.Console.WriteLine($"Salary: {e.Salary:0.00}"); System.Console.WriteLine($"Hire date: {e.HireDate:yyyy-MM-dd}"); System.Console.WriteLine($"Mobile: {e.Mobile}"); System.Console.WriteLine($"Email: {e.Email}"); System.Console.WriteLine($"Active: {e.IsActive}"); })),
             new("Edit employee", EditEmployeeAsync),
-            new("Delete employee", () => DeleteEntityAsync("Delete Employee", () => _employeeService.ListAsync(), e => $"{e.FullName} - {e.JobTitle}", "employee", id => _employeeService.DeleteAsync(id), "Employee")),
+            new("Delete employee", () => DeleteEntityAsync("Delete Employee", () => _employeeService.ListAsync(), e => $"{e.FullName} - {e.JobTitle} - salary {e.Salary:0.00} - active: {e.IsActive}", "employee", id => _employeeService.DeleteAsync(id), "Employee")),
             new("Restore employee", () => RestoreEntityAsync("Restore Employee", id => _employeeService.RestoreAsync(id), "Employee"))
         });
     }
@@ -152,14 +152,14 @@ public sealed class BranchesMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Employees by Branch");
         IReadOnlyList<Branch> branches = await _branchService.ListAsync();
-        Branch? selected = MenuHelper.PickPaged(branches, b => $"{b.Name} - {b.City}", "branch");
+        Branch? selected = MenuHelper.PickPaged(branches, b => $"{b.BranchCode} - {b.Name} - {b.City} - {b.Phone}", "branch");
         if (selected is null)
         {
             return true;
         }
 
         IReadOnlyList<Employee> employees = await _employeeService.ListByBranchAsync(selected.Id);
-        MenuHelper.BrowsePaged(employees, e => $"{e.FullName} - {e.JobTitle} - salary {e.Salary:0.00}", "Branch employees");
+        MenuHelper.BrowsePaged(employees, e => $"{e.FullName} - {e.JobTitle} - salary {e.Salary:0.00} - active: {e.IsActive}", "Branch employees");
         return true;
     }
 
@@ -167,7 +167,7 @@ public sealed class BranchesMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Add Employee");
         IReadOnlyList<Branch> branches = await _branchService.ListAsync();
-        Branch? branch = MenuHelper.PickPaged(branches, b => $"{b.Name} - {b.City}", "branch");
+        Branch? branch = MenuHelper.PickPaged(branches, b => $"{b.BranchCode} - {b.Name} - {b.City} - {b.Phone}", "branch");
         if (branch is null)
         {
             return true;
@@ -191,7 +191,7 @@ public sealed class BranchesMenu : SectionMenuBase
             IsActive = true
         };
         Result<Employee> result = await _employeeService.CreateAsync(employee);
-        PrintResult(result, "Employee added.");
+        PrintResult(result, "Employee added.", e => $"Name: {e.FullName} - Job title: {e.JobTitle} - Salary: {e.Salary:0.00} - Branch: {branch.BranchCode} - {branch.Name}");
         return true;
     }
 
@@ -199,7 +199,7 @@ public sealed class BranchesMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Edit Employee");
         IReadOnlyList<Employee> employees = await _employeeService.ListAsync();
-        Employee? selected = MenuHelper.PickPaged(employees, e => $"{e.FullName} - {e.JobTitle}", "employee");
+        Employee? selected = MenuHelper.PickPaged(employees, e => $"{e.FullName} - {e.JobTitle} - salary {e.Salary:0.00} - active: {e.IsActive}", "employee");
         if (selected is null)
         {
             return true;
@@ -226,7 +226,7 @@ public sealed class BranchesMenu : SectionMenuBase
         }
 
         Result<Employee> result = await _employeeService.UpdateAsync(selected);
-        PrintResult(result, "Employee updated.");
+        PrintResult(result, "Employee updated.", e => $"Name: {e.FullName} - Job title: {e.JobTitle} - Salary: {e.Salary:0.00} - Active: {e.IsActive}");
         return true;
     }
 
@@ -238,10 +238,10 @@ public sealed class BranchesMenu : SectionMenuBase
             new("List payrolls by month", ListPayrollsByMonthAsync),
             new("Payroll totals by month", PayrollTotalsByMonthAsync),
             new("Add payroll", AddPayrollAsync),
-            new("View payroll details", () => ViewEntityAsync("View Payroll", () => _payrollService.ListAsync(), p => $"{p.Month} - net {p.NetSalary:0.00}", "payroll", p => { System.Console.WriteLine($"Month: {p.Month}"); System.Console.WriteLine($"Base salary: {p.BaseSalary:0.00}"); System.Console.WriteLine($"Bonus: {p.Bonus:0.00}"); System.Console.WriteLine($"Deductions: {p.Deductions:0.00}"); System.Console.WriteLine($"Net salary: {p.NetSalary:0.00}"); System.Console.WriteLine($"Paid: {p.IsPaid}"); System.Console.WriteLine($"Paid at: {p.PaidAt:yyyy-MM-dd HH:mm}"); })),
+            new("View payroll details", () => ViewEntityAsync("View Payroll", () => _payrollService.ListAsync(), p => $"{p.Month} - base {p.BaseSalary:0.00} - net {p.NetSalary:0.00} - paid: {p.IsPaid}", "payroll", p => { System.Console.WriteLine($"Month: {p.Month}"); System.Console.WriteLine($"Base salary: {p.BaseSalary:0.00}"); System.Console.WriteLine($"Bonus: {p.Bonus:0.00}"); System.Console.WriteLine($"Deductions: {p.Deductions:0.00}"); System.Console.WriteLine($"Net salary: {p.NetSalary:0.00}"); System.Console.WriteLine($"Paid: {p.IsPaid}"); System.Console.WriteLine($"Paid at: {p.PaidAt:yyyy-MM-dd HH:mm}"); })),
             new("Edit payroll", EditPayrollAsync),
             new("Pay payroll", PayPayrollAsync),
-            new("Delete payroll", () => DeleteEntityAsync("Delete Payroll", () => _payrollService.ListAsync(), p => $"{p.Month} - net {p.NetSalary:0.00}", "payroll", id => _payrollService.DeleteAsync(id), "Payroll")),
+            new("Delete payroll", () => DeleteEntityAsync("Delete Payroll", () => _payrollService.ListAsync(), p => $"{p.Month} - base {p.BaseSalary:0.00} - net {p.NetSalary:0.00} - paid: {p.IsPaid}", "payroll", id => _payrollService.DeleteAsync(id), "Payroll")),
             new("Restore payroll", () => RestoreEntityAsync("Restore Payroll", id => _payrollService.RestoreAsync(id), "Payroll"))
         });
     }
@@ -273,7 +273,7 @@ public sealed class BranchesMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Add Payroll");
         IReadOnlyList<Employee> employees = await _employeeService.ListAsync();
-        Employee? employee = MenuHelper.PickPaged(employees, e => $"{e.FullName} - salary {e.Salary:0.00}", "employee");
+        Employee? employee = MenuHelper.PickPaged(employees, e => $"{e.FullName} - {e.JobTitle} - salary {e.Salary:0.00} - active: {e.IsActive}", "employee");
         if (employee is null)
         {
             return true;
@@ -293,7 +293,7 @@ public sealed class BranchesMenu : SectionMenuBase
             IsPaid = false
         };
         Result<Payroll> result = await _payrollService.CreateAsync(payroll);
-        PrintResult(result, "Payroll added.");
+        PrintResult(result, "Payroll added.", p => $"Employee: {employee.FullName} - Month: {p.Month} - Base salary: {p.BaseSalary:0.00} - Net salary: {p.NetSalary:0.00}");
         return true;
     }
 
@@ -301,7 +301,7 @@ public sealed class BranchesMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Edit Payroll");
         IReadOnlyList<Payroll> payrolls = await _payrollService.ListAsync();
-        Payroll? selected = MenuHelper.PickPaged(payrolls, p => $"{p.Month} - net {p.NetSalary:0.00}", "payroll");
+        Payroll? selected = MenuHelper.PickPaged(payrolls, p => $"{p.Month} - base {p.BaseSalary:0.00} - net {p.NetSalary:0.00} - paid: {p.IsPaid}", "payroll");
         if (selected is null)
         {
             return true;
@@ -312,7 +312,7 @@ public sealed class BranchesMenu : SectionMenuBase
         decimal deductions = MenuHelper.ReadDecimalOrDefault("Deductions", selected.Deductions);
         selected.Deductions = deductions;
         Result<Payroll> result = await _payrollService.UpdateAsync(selected);
-        PrintResult(result, "Payroll updated.");
+        PrintResult(result, "Payroll updated.", p => $"Month: {p.Month} - Bonus: {p.Bonus:0.00} - Deductions: {p.Deductions:0.00} - Net salary: {p.NetSalary:0.00}");
         return true;
     }
 
@@ -320,14 +320,14 @@ public sealed class BranchesMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Pay Payroll");
         IReadOnlyList<Payroll> payrolls = await _payrollService.ListAsync();
-        Payroll? selected = MenuHelper.PickPaged(payrolls, p => $"{p.Month} - net {p.NetSalary:0.00} - paid: {p.IsPaid}", "payroll");
+        Payroll? selected = MenuHelper.PickPaged(payrolls, p => $"{p.Month} - base {p.BaseSalary:0.00} - net {p.NetSalary:0.00} - paid: {p.IsPaid}", "payroll");
         if (selected is null)
         {
             return true;
         }
 
         Result<Payroll> result = await _payrollService.PayAsync(selected.Id);
-        PrintResult(result, "Payroll paid.");
+        PrintResult(result, "Payroll paid.", p => $"Month: {p.Month} - Net paid: {p.NetSalary:0.00} - Paid at: {p.PaidAt:yyyy-MM-dd HH:mm}");
         return true;
     }
 
@@ -337,12 +337,12 @@ public sealed class BranchesMenu : SectionMenuBase
         {
             new("List staff leaves (paged)", () => ShowListAsync("Staff Leaves", () => _leaveService.ListAsync(), l => $"{l.LeaveType} - {l.StartDate:yyyy-MM-dd} to {l.EndDate:yyyy-MM-dd} - {l.Status}")),
             new("Add staff leave", AddLeaveAsync),
-            new("View staff leave details", () => ViewEntityAsync("View Staff Leave", () => _leaveService.ListAsync(), l => $"{l.LeaveType} - {l.Status}", "staff leave", l => { System.Console.WriteLine($"Type: {l.LeaveType}"); System.Console.WriteLine($"Start date: {l.StartDate:yyyy-MM-dd}"); System.Console.WriteLine($"End date: {l.EndDate:yyyy-MM-dd}"); System.Console.WriteLine($"Status: {l.Status}"); System.Console.WriteLine($"Reason: {l.Reason}"); })),
+            new("View staff leave details", () => ViewEntityAsync("View Staff Leave", () => _leaveService.ListAsync(), l => $"{l.LeaveType} - {l.StartDate:yyyy-MM-dd} to {l.EndDate:yyyy-MM-dd} - {l.Status}", "staff leave", l => { System.Console.WriteLine($"Type: {l.LeaveType}"); System.Console.WriteLine($"Start date: {l.StartDate:yyyy-MM-dd}"); System.Console.WriteLine($"End date: {l.EndDate:yyyy-MM-dd}"); System.Console.WriteLine($"Status: {l.Status}"); System.Console.WriteLine($"Reason: {l.Reason}"); })),
             new("Edit staff leave", EditLeaveAsync),
             new("Approve staff leave", () => ChangeLeaveStatusAsync(1)),
             new("Reject staff leave", () => ChangeLeaveStatusAsync(2)),
             new("Cancel staff leave", () => ChangeLeaveStatusAsync(3)),
-            new("Delete staff leave", () => DeleteEntityAsync("Delete Staff Leave", () => _leaveService.ListAsync(), l => $"{l.LeaveType} - {l.Status}", "staff leave", id => _leaveService.DeleteAsync(id), "StaffLeave")),
+            new("Delete staff leave", () => DeleteEntityAsync("Delete Staff Leave", () => _leaveService.ListAsync(), l => $"{l.LeaveType} - {l.StartDate:yyyy-MM-dd} to {l.EndDate:yyyy-MM-dd} - {l.Status}", "staff leave", id => _leaveService.DeleteAsync(id), "StaffLeave")),
             new("Restore staff leave", () => RestoreEntityAsync("Restore Staff Leave", id => _leaveService.RestoreAsync(id), "StaffLeave"))
         });
     }
@@ -351,7 +351,7 @@ public sealed class BranchesMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Add Staff Leave");
         IReadOnlyList<Employee> employees = await _employeeService.ListAsync();
-        Employee? employee = MenuHelper.PickPaged(employees, e => $"{e.FullName} - {e.JobTitle}", "employee");
+        Employee? employee = MenuHelper.PickPaged(employees, e => $"{e.FullName} - {e.JobTitle} - salary {e.Salary:0.00} - active: {e.IsActive}", "employee");
         if (employee is null)
         {
             return true;
@@ -371,7 +371,7 @@ public sealed class BranchesMenu : SectionMenuBase
             Reason = reason
         };
         Result<StaffLeave> result = await _leaveService.CreateAsync(leave);
-        PrintResult(result, "Staff leave added.");
+        PrintResult(result, "Staff leave added.", l => $"Employee: {employee.FullName} - Type: {l.LeaveType} - {l.StartDate:yyyy-MM-dd} to {l.EndDate:yyyy-MM-dd} - Status: {l.Status}");
         return true;
     }
 
@@ -379,7 +379,7 @@ public sealed class BranchesMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Edit Staff Leave");
         IReadOnlyList<StaffLeave> leaves = await _leaveService.ListAsync();
-        StaffLeave? selected = MenuHelper.PickPaged(leaves, l => $"{l.LeaveType} - {l.Status}", "staff leave");
+        StaffLeave? selected = MenuHelper.PickPaged(leaves, l => $"{l.LeaveType} - {l.StartDate:yyyy-MM-dd} to {l.EndDate:yyyy-MM-dd} - {l.Status}", "staff leave");
         if (selected is null)
         {
             return true;
@@ -392,7 +392,7 @@ public sealed class BranchesMenu : SectionMenuBase
         }
 
         Result<StaffLeave> result = await _leaveService.UpdateAsync(selected);
-        PrintResult(result, "Staff leave updated.");
+        PrintResult(result, "Staff leave updated.", l => $"Type: {l.LeaveType} - {l.StartDate:yyyy-MM-dd} to {l.EndDate:yyyy-MM-dd} - Status: {l.Status} - Reason: {l.Reason}");
         return true;
     }
 
@@ -400,7 +400,7 @@ public sealed class BranchesMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Change Staff Leave Status");
         IReadOnlyList<StaffLeave> leaves = await _leaveService.ListAsync();
-        StaffLeave? selected = MenuHelper.PickPaged(leaves, l => $"{l.LeaveType} - {l.Status}", "staff leave");
+        StaffLeave? selected = MenuHelper.PickPaged(leaves, l => $"{l.LeaveType} - {l.StartDate:yyyy-MM-dd} to {l.EndDate:yyyy-MM-dd} - {l.Status}", "staff leave");
         if (selected is null)
         {
             return true;
@@ -412,7 +412,7 @@ public sealed class BranchesMenu : SectionMenuBase
             2 => await _leaveService.RejectAsync(selected.Id),
             _ => await _leaveService.CancelAsync(selected.Id)
         };
-        PrintResult(result, "Staff leave status updated.");
+        PrintResult(result, action == 1 ? "Staff leave approved." : action == 2 ? "Staff leave rejected." : "Staff leave cancelled.", l => $"Type: {l.LeaveType} - {l.StartDate:yyyy-MM-dd} to {l.EndDate:yyyy-MM-dd} - Status: {l.Status}");
         return true;
     }
 
@@ -420,12 +420,12 @@ public sealed class BranchesMenu : SectionMenuBase
     {
         return new Menu("Vault Transactions", "Main > Branches & Staff > Vault Transactions", new List<MenuItem>
         {
-            new("List vault transactions (paged)", () => ShowListAsync("Vault Transactions", () => _vaultService.ListAsync(), v => $"{v.TransactionType} - {v.Amount:0.00} - {v.TransactionDate:yyyy-MM-dd} - {v.Reference ?? "-"}")),
+            new("List vault transactions (paged)", () => ShowListAsync("Vault Transactions", () => _vaultService.ListAsync(), v => $"{v.TransactionType} - {v.Amount:0.00} - {v.TransactionDate:yyyy-MM-dd} - {v.Description}")),
             new("List vault transactions by branch", ListVaultByBranchAsync),
             new("Cash in", () => VaultCashAsync(1)),
             new("Cash out", () => VaultCashAsync(2)),
             new("Branch cash position", BranchCashPositionAsync),
-            new("Delete vault transaction", () => DeleteEntityAsync("Delete Vault Transaction", () => _vaultService.ListAsync(), v => $"{v.TransactionType} - {v.Amount:0.00}", "vault transaction", id => _vaultService.DeleteAsync(id), "VaultTransaction")),
+            new("Delete vault transaction", () => DeleteEntityAsync("Delete Vault Transaction", () => _vaultService.ListAsync(), v => $"{v.TransactionType} - {v.Amount:0.00} - {v.TransactionDate:yyyy-MM-dd} - {v.Description}", "vault transaction", id => _vaultService.DeleteAsync(id), "VaultTransaction")),
             new("Restore vault transaction", () => RestoreEntityAsync("Restore Vault Transaction", id => _vaultService.RestoreAsync(id), "VaultTransaction"))
         });
     }
@@ -434,14 +434,14 @@ public sealed class BranchesMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Vault Transactions by Branch");
         IReadOnlyList<Branch> branches = await _branchService.ListAsync();
-        Branch? selected = MenuHelper.PickPaged(branches, b => $"{b.Name} - {b.City}", "branch");
+        Branch? selected = MenuHelper.PickPaged(branches, b => $"{b.BranchCode} - {b.Name} - {b.City} - {b.Phone}", "branch");
         if (selected is null)
         {
             return true;
         }
 
         IReadOnlyList<VaultTransaction> transactions = await _vaultService.ListByBranchAsync(selected.Id);
-        MenuHelper.BrowsePaged(transactions, v => $"{v.TransactionType} - {v.Amount:0.00} - {v.TransactionDate:yyyy-MM-dd}", "Branch vault transactions");
+        MenuHelper.BrowsePaged(transactions, v => $"{v.TransactionType} - {v.Amount:0.00} - {v.TransactionDate:yyyy-MM-dd} - {v.Description}", "Branch vault transactions");
         return true;
     }
 
@@ -449,7 +449,7 @@ public sealed class BranchesMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader(action == 1 ? "Cash In" : "Cash Out");
         IReadOnlyList<Branch> branches = await _branchService.ListAsync();
-        Branch? branch = MenuHelper.PickPaged(branches, b => $"{b.Name} - {b.City}", "branch");
+        Branch? branch = MenuHelper.PickPaged(branches, b => $"{b.BranchCode} - {b.Name} - {b.City} - {b.Phone}", "branch");
         if (branch is null)
         {
             return true;
@@ -460,7 +460,7 @@ public sealed class BranchesMenu : SectionMenuBase
         Result<VaultTransaction> result = action == 1
             ? await _vaultService.CashInAsync(branch.Id, amount, description)
             : await _vaultService.CashOutAsync(branch.Id, amount, description);
-        PrintResult(result, action == 1 ? "Cash in recorded." : "Cash out recorded.");
+        PrintResult(result, action == 1 ? "Cash in recorded." : "Cash out recorded.", v => $"Amount: {v.Amount:0.00} - Description: {v.Description}");
         return true;
     }
 
@@ -468,7 +468,7 @@ public sealed class BranchesMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Branch Cash Position");
         IReadOnlyList<Branch> branches = await _branchService.ListAsync();
-        Branch? selected = MenuHelper.PickPaged(branches, b => $"{b.Name} - {b.City}", "branch");
+        Branch? selected = MenuHelper.PickPaged(branches, b => $"{b.BranchCode} - {b.Name} - {b.City} - {b.Phone}", "branch");
         if (selected is null)
         {
             return true;
@@ -487,11 +487,11 @@ public sealed class BranchesMenu : SectionMenuBase
             new("List safe deposit boxes (paged)", () => ShowListAsync("Safe Deposit Boxes", () => _safeBoxService.ListAsync(), b => $"{b.BoxNumber} - {b.Size} - {b.Status} - fee {b.AnnualFee:0.00}")),
             new("Search safe deposit boxes", SearchSafeBoxAsync),
             new("Add safe deposit box", AddSafeBoxAsync),
-            new("View safe deposit box details", () => ViewEntityAsync("View Safe Deposit Box", () => _safeBoxService.ListAsync(), b => $"{b.BoxNumber} - {b.Size}", "safe deposit box", b => { System.Console.WriteLine($"Box number: {b.BoxNumber}"); System.Console.WriteLine($"Size: {b.Size}"); System.Console.WriteLine($"Annual fee: {b.AnnualFee:0.00}"); System.Console.WriteLine($"Status: {b.Status}"); System.Console.WriteLine($"Rented from: {b.RentedFrom:yyyy-MM-dd}"); System.Console.WriteLine($"Rented until: {b.RentedUntil:yyyy-MM-dd}"); })),
+            new("View safe deposit box details", () => ViewEntityAsync("View Safe Deposit Box", () => _safeBoxService.ListAsync(), b => $"{b.BoxNumber} - {b.Size} - {b.Status} - fee {b.AnnualFee:0.00}", "safe deposit box", b => { System.Console.WriteLine($"Box number: {b.BoxNumber}"); System.Console.WriteLine($"Size: {b.Size}"); System.Console.WriteLine($"Annual fee: {b.AnnualFee:0.00}"); System.Console.WriteLine($"Status: {b.Status}"); System.Console.WriteLine($"Rented from: {b.RentedFrom:yyyy-MM-dd}"); System.Console.WriteLine($"Rented until: {b.RentedUntil:yyyy-MM-dd}"); })),
             new("Edit safe deposit box", EditSafeBoxAsync),
             new("Rent safe deposit box", RentSafeBoxAsync),
             new("Return safe deposit box", ReturnSafeBoxAsync),
-            new("Delete safe deposit box", () => DeleteEntityAsync("Delete Safe Deposit Box", () => _safeBoxService.ListAsync(), b => $"{b.BoxNumber} - {b.Size}", "safe deposit box", id => _safeBoxService.DeleteAsync(id), "SafeDepositBox")),
+            new("Delete safe deposit box", () => DeleteEntityAsync("Delete Safe Deposit Box", () => _safeBoxService.ListAsync(), b => $"{b.BoxNumber} - {b.Size} - {b.Status} - fee {b.AnnualFee:0.00}", "safe deposit box", id => _safeBoxService.DeleteAsync(id), "SafeDepositBox")),
             new("Restore safe deposit box", () => RestoreEntityAsync("Restore Safe Deposit Box", id => _safeBoxService.RestoreAsync(id), "SafeDepositBox"))
         });
     }
@@ -501,7 +501,7 @@ public sealed class BranchesMenu : SectionMenuBase
         ConsoleHelper.PrintHeader("Search Safe Deposit Boxes");
         string term = MenuHelper.ReadRequiredText("Search term");
         IReadOnlyList<SafeDepositBox> boxes = await _safeBoxService.SearchAsync(term);
-        MenuHelper.BrowsePaged(boxes, b => $"{b.BoxNumber} - {b.Size} - {b.Status}", "Search results");
+        MenuHelper.BrowsePaged(boxes, b => $"{b.BoxNumber} - {b.Size} - {b.Status} - fee {b.AnnualFee:0.00}", "Search results");
         return true;
     }
 
@@ -509,7 +509,7 @@ public sealed class BranchesMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Add Safe Deposit Box");
         IReadOnlyList<Branch> branches = await _branchService.ListAsync();
-        Branch? branch = MenuHelper.PickPaged(branches, b => $"{b.Name} - {b.City}", "branch");
+        Branch? branch = MenuHelper.PickPaged(branches, b => $"{b.BranchCode} - {b.Name} - {b.City} - {b.Phone}", "branch");
         if (branch is null)
         {
             return true;
@@ -527,7 +527,7 @@ public sealed class BranchesMenu : SectionMenuBase
             Status = BoxStatus.Available
         };
         Result<SafeDepositBox> result = await _safeBoxService.CreateAsync(box);
-        PrintResult(result, "Safe deposit box added.");
+        PrintResult(result, "Safe deposit box added.", b => $"Box number: {b.BoxNumber} - Size: {b.Size} - Annual fee: {b.AnnualFee:0.00} - Branch: {branch.BranchCode} - {branch.Name}");
         return true;
     }
 
@@ -535,7 +535,7 @@ public sealed class BranchesMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Edit Safe Deposit Box");
         IReadOnlyList<SafeDepositBox> boxes = await _safeBoxService.ListAsync();
-        SafeDepositBox? selected = MenuHelper.PickPaged(boxes, b => $"{b.BoxNumber} - {b.Size} - {b.Status}", "safe deposit box");
+        SafeDepositBox? selected = MenuHelper.PickPaged(boxes, b => $"{b.BoxNumber} - {b.Size} - {b.Status} - fee {b.AnnualFee:0.00}", "safe deposit box");
         if (selected is null)
         {
             return true;
@@ -550,7 +550,7 @@ public sealed class BranchesMenu : SectionMenuBase
         decimal annualFee = MenuHelper.ReadDecimalOrDefault("Annual fee", selected.AnnualFee);
         selected.AnnualFee = annualFee;
         Result<SafeDepositBox> result = await _safeBoxService.UpdateAsync(selected);
-        PrintResult(result, "Safe deposit box updated.");
+        PrintResult(result, "Safe deposit box updated.", b => $"Box number: {b.BoxNumber} - Size: {b.Size} - Annual fee: {b.AnnualFee:0.00} - Status: {b.Status}");
         return true;
     }
 
@@ -558,7 +558,7 @@ public sealed class BranchesMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Rent Safe Deposit Box");
         IReadOnlyList<SafeDepositBox> boxes = await _safeBoxService.ListAsync();
-        SafeDepositBox? selected = MenuHelper.PickPaged(boxes, b => $"{b.BoxNumber} - {b.Size} - {b.Status}", "safe deposit box");
+        SafeDepositBox? selected = MenuHelper.PickPaged(boxes, b => $"{b.BoxNumber} - {b.Size} - {b.Status} - fee {b.AnnualFee:0.00}", "safe deposit box");
         if (selected is null)
         {
             return true;
@@ -572,7 +572,7 @@ public sealed class BranchesMenu : SectionMenuBase
         }
 
         Result<SafeDepositBox> result = await _safeBoxService.RentAsync(selected.Id, customer.Id);
-        PrintResult(result, "Safe deposit box rented.");
+        PrintResult(result, "Safe deposit box rented.", b => $"Box number: {b.BoxNumber} - Rented to: {customer.FullName} - From: {b.RentedFrom:yyyy-MM-dd} - Until: {b.RentedUntil:yyyy-MM-dd}");
         return true;
     }
 
@@ -580,14 +580,14 @@ public sealed class BranchesMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Return Safe Deposit Box");
         IReadOnlyList<SafeDepositBox> boxes = await _safeBoxService.ListAsync();
-        SafeDepositBox? selected = MenuHelper.PickPaged(boxes, b => $"{b.BoxNumber} - {b.Size} - {b.Status}", "safe deposit box");
+        SafeDepositBox? selected = MenuHelper.PickPaged(boxes, b => $"{b.BoxNumber} - {b.Size} - {b.Status} - fee {b.AnnualFee:0.00}", "safe deposit box");
         if (selected is null)
         {
             return true;
         }
 
         Result<SafeDepositBox> result = await _safeBoxService.ReturnAsync(selected.Id);
-        PrintResult(result, "Safe deposit box returned.");
+        PrintResult(result, "Safe deposit box returned.", b => $"Box number: {b.BoxNumber} - Status: {b.Status}");
         return true;
     }
 
@@ -598,9 +598,9 @@ public sealed class BranchesMenu : SectionMenuBase
             new("List branch cash limits (paged)", () => ShowListAsync("Branch Cash Limits", () => _cashLimitService.ListAsync(), l => $"{l.Currency} - limit {l.DailyLimit:0.00} - used {l.CurrentUsage:0.00} - {l.LimitDate:yyyy-MM-dd}")),
             new("Search branch cash limits", SearchCashLimitAsync),
             new("Add branch cash limit", AddCashLimitAsync),
-            new("View branch cash limit details", () => ViewEntityAsync("View Branch Cash Limit", () => _cashLimitService.ListAsync(), l => $"{l.Currency} - {l.DailyLimit:0.00}", "branch cash limit", l => { System.Console.WriteLine($"Currency: {l.Currency}"); System.Console.WriteLine($"Daily limit: {l.DailyLimit:0.00}"); System.Console.WriteLine($"Current usage: {l.CurrentUsage:0.00}"); System.Console.WriteLine($"Limit date: {l.LimitDate:yyyy-MM-dd}"); })),
+            new("View branch cash limit details", () => ViewEntityAsync("View Branch Cash Limit", () => _cashLimitService.ListAsync(), l => $"{l.Currency} - limit {l.DailyLimit:0.00} - used {l.CurrentUsage:0.00} - {l.LimitDate:yyyy-MM-dd}", "branch cash limit", l => { System.Console.WriteLine($"Currency: {l.Currency}"); System.Console.WriteLine($"Daily limit: {l.DailyLimit:0.00}"); System.Console.WriteLine($"Current usage: {l.CurrentUsage:0.00}"); System.Console.WriteLine($"Limit date: {l.LimitDate:yyyy-MM-dd}"); })),
             new("Edit branch cash limit", EditCashLimitAsync),
-            new("Delete branch cash limit", () => DeleteEntityAsync("Delete Branch Cash Limit", () => _cashLimitService.ListAsync(), l => $"{l.Currency} - {l.DailyLimit:0.00}", "branch cash limit", id => _cashLimitService.DeleteAsync(id), "BranchCashLimit")),
+            new("Delete branch cash limit", () => DeleteEntityAsync("Delete Branch Cash Limit", () => _cashLimitService.ListAsync(), l => $"{l.Currency} - limit {l.DailyLimit:0.00} - used {l.CurrentUsage:0.00} - {l.LimitDate:yyyy-MM-dd}", "branch cash limit", id => _cashLimitService.DeleteAsync(id), "BranchCashLimit")),
             new("Restore branch cash limit", () => RestoreEntityAsync("Restore Branch Cash Limit", id => _cashLimitService.RestoreAsync(id), "BranchCashLimit"))
         });
     }
@@ -610,7 +610,7 @@ public sealed class BranchesMenu : SectionMenuBase
         ConsoleHelper.PrintHeader("Search Branch Cash Limits");
         string term = MenuHelper.ReadRequiredText("Search term");
         IReadOnlyList<BranchCashLimit> limits = await _cashLimitService.SearchAsync(term);
-        MenuHelper.BrowsePaged(limits, l => $"{l.Currency} - limit {l.DailyLimit:0.00} - used {l.CurrentUsage:0.00}", "Search results");
+        MenuHelper.BrowsePaged(limits, l => $"{l.Currency} - limit {l.DailyLimit:0.00} - used {l.CurrentUsage:0.00} - {l.LimitDate:yyyy-MM-dd}", "Search results");
         return true;
     }
 
@@ -618,7 +618,7 @@ public sealed class BranchesMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Add Branch Cash Limit");
         IReadOnlyList<Branch> branches = await _branchService.ListAsync();
-        Branch? branch = MenuHelper.PickPaged(branches, b => $"{b.Name} - {b.City}", "branch");
+        Branch? branch = MenuHelper.PickPaged(branches, b => $"{b.BranchCode} - {b.Name} - {b.City} - {b.Phone}", "branch");
         if (branch is null)
         {
             return true;
@@ -636,7 +636,7 @@ public sealed class BranchesMenu : SectionMenuBase
             LimitDate = limitDate
         };
         Result<BranchCashLimit> result = await _cashLimitService.CreateAsync(limit);
-        PrintResult(result, "Branch cash limit added.");
+        PrintResult(result, "Branch cash limit added.", l => $"Branch: {branch.BranchCode} - {branch.Name} - Currency: {l.Currency} - Daily limit: {l.DailyLimit:0.00} - Date: {l.LimitDate:yyyy-MM-dd}");
         return true;
     }
 
@@ -644,7 +644,7 @@ public sealed class BranchesMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Edit Branch Cash Limit");
         IReadOnlyList<BranchCashLimit> limits = await _cashLimitService.ListAsync();
-        BranchCashLimit? selected = MenuHelper.PickPaged(limits, l => $"{l.Currency} - limit {l.DailyLimit:0.00} - used {l.CurrentUsage:0.00}", "branch cash limit");
+        BranchCashLimit? selected = MenuHelper.PickPaged(limits, l => $"{l.Currency} - limit {l.DailyLimit:0.00} - used {l.CurrentUsage:0.00} - {l.LimitDate:yyyy-MM-dd}", "branch cash limit");
         if (selected is null)
         {
             return true;
@@ -655,7 +655,7 @@ public sealed class BranchesMenu : SectionMenuBase
         decimal currentUsage = MenuHelper.ReadDecimalOrDefault("Current usage", selected.CurrentUsage);
         selected.CurrentUsage = currentUsage;
         Result<BranchCashLimit> result = await _cashLimitService.UpdateAsync(selected);
-        PrintResult(result, "Branch cash limit updated.");
+        PrintResult(result, "Branch cash limit updated.", l => $"Currency: {l.Currency} - Daily limit: {l.DailyLimit:0.00} - Used: {l.CurrentUsage:0.00} - Date: {l.LimitDate:yyyy-MM-dd}");
         return true;
     }
 
@@ -666,9 +666,9 @@ public sealed class BranchesMenu : SectionMenuBase
             new("List branch targets (paged)", () => ShowListAsync("Branch Targets", () => _branchTargetService.ListAsync(), t => $"{t.TargetMonth:yyyy-MM} - deposits {t.ActualDeposits:0.00}/{t.TargetDeposits:0.00} - loans {t.ActualLoans:0.00}/{t.TargetLoans:0.00}")),
             new("Search branch targets", SearchBranchTargetAsync),
             new("Add branch target", AddBranchTargetAsync),
-            new("View branch target details", () => ViewEntityAsync("View Branch Target", () => _branchTargetService.ListAsync(), t => $"{t.TargetMonth:yyyy-MM} - {t.TargetDeposits:0.00}", "branch target", t => { System.Console.WriteLine($"Branch id: {t.BranchId}"); System.Console.WriteLine($"Target month: {t.TargetMonth:yyyy-MM}"); System.Console.WriteLine($"Target deposits: {t.TargetDeposits:0.00}"); System.Console.WriteLine($"Target loans: {t.TargetLoans:0.00}"); System.Console.WriteLine($"Actual deposits: {t.ActualDeposits:0.00}"); System.Console.WriteLine($"Actual loans: {t.ActualLoans:0.00}"); System.Console.WriteLine($"Deposit achievement: {BranchTargetService.DepositAchievementPercent(t):0.00}%"); System.Console.WriteLine($"Loan achievement: {BranchTargetService.LoanAchievementPercent(t):0.00}%"); System.Console.WriteLine($"Created date: {t.CreatedDate:yyyy-MM-dd}"); })),
+            new("View branch target details", () => ViewEntityAsync("View Branch Target", () => _branchTargetService.ListAsync(), t => $"{t.TargetMonth:yyyy-MM} - deposits {t.ActualDeposits:0.00}/{t.TargetDeposits:0.00} - loans {t.ActualLoans:0.00}/{t.TargetLoans:0.00}", "branch target", t => { System.Console.WriteLine($"Branch id: {t.BranchId}"); System.Console.WriteLine($"Target month: {t.TargetMonth:yyyy-MM}"); System.Console.WriteLine($"Target deposits: {t.TargetDeposits:0.00}"); System.Console.WriteLine($"Target loans: {t.TargetLoans:0.00}"); System.Console.WriteLine($"Actual deposits: {t.ActualDeposits:0.00}"); System.Console.WriteLine($"Actual loans: {t.ActualLoans:0.00}"); System.Console.WriteLine($"Deposit achievement: {BranchTargetService.DepositAchievementPercent(t):0.00}%"); System.Console.WriteLine($"Loan achievement: {BranchTargetService.LoanAchievementPercent(t):0.00}%"); System.Console.WriteLine($"Created date: {t.CreatedDate:yyyy-MM-dd}"); })),
             new("Edit branch target", EditBranchTargetAsync),
-            new("Delete branch target", () => DeleteEntityAsync("Delete Branch Target", () => _branchTargetService.ListAsync(), t => $"{t.TargetMonth:yyyy-MM} - {t.TargetDeposits:0.00}", "branch target", id => _branchTargetService.DeleteAsync(id), "BranchTarget")),
+            new("Delete branch target", () => DeleteEntityAsync("Delete Branch Target", () => _branchTargetService.ListAsync(), t => $"{t.TargetMonth:yyyy-MM} - deposits {t.ActualDeposits:0.00}/{t.TargetDeposits:0.00} - loans {t.ActualLoans:0.00}/{t.TargetLoans:0.00}", "branch target", id => _branchTargetService.DeleteAsync(id), "BranchTarget")),
             new("Restore branch target", () => RestoreEntityAsync("Restore Branch Target", id => _branchTargetService.RestoreAsync(id), "BranchTarget"))
         });
     }
@@ -678,7 +678,7 @@ public sealed class BranchesMenu : SectionMenuBase
         ConsoleHelper.PrintHeader("Search Branch Targets");
         string term = MenuHelper.ReadRequiredText("Search term");
         IReadOnlyList<BranchTarget> targets = await _branchTargetService.SearchAsync(term);
-        MenuHelper.BrowsePaged(targets, t => $"{t.TargetMonth:yyyy-MM} - deposits {t.ActualDeposits:0.00}/{t.TargetDeposits:0.00}", "Search results");
+        MenuHelper.BrowsePaged(targets, t => $"{t.TargetMonth:yyyy-MM} - deposits {t.ActualDeposits:0.00}/{t.TargetDeposits:0.00} - loans {t.ActualLoans:0.00}/{t.TargetLoans:0.00}", "Search results");
         return true;
     }
 
@@ -686,7 +686,7 @@ public sealed class BranchesMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Add Branch Target");
         IReadOnlyList<Branch> branches = await _branchService.ListAsync();
-        Branch? selected = MenuHelper.PickPaged(branches, b => $"{b.BranchCode} - {b.Name}", "branch");
+        Branch? selected = MenuHelper.PickPaged(branches, b => $"{b.BranchCode} - {b.Name} - {b.City} - {b.Phone}", "branch");
         if (selected is null)
         {
             return true;
@@ -708,7 +708,7 @@ public sealed class BranchesMenu : SectionMenuBase
             CreatedDate = DateTime.UtcNow
         };
         Result<BranchTarget> result = await _branchTargetService.CreateAsync(target);
-        PrintResult(result, "Branch target added.");
+        PrintResult(result, "Branch target added.", t => $"Branch: {selected.BranchCode} - {selected.Name} - Month: {t.TargetMonth:yyyy-MM} - Deposits: {t.ActualDeposits:0.00}/{t.TargetDeposits:0.00} - Loans: {t.ActualLoans:0.00}/{t.TargetLoans:0.00}");
         return true;
     }
 
@@ -716,7 +716,7 @@ public sealed class BranchesMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Edit Branch Target");
         IReadOnlyList<BranchTarget> targets = await _branchTargetService.ListAsync();
-        BranchTarget? selected = MenuHelper.PickPaged(targets, t => $"{t.TargetMonth:yyyy-MM} - {t.TargetDeposits:0.00}", "branch target");
+        BranchTarget? selected = MenuHelper.PickPaged(targets, t => $"{t.TargetMonth:yyyy-MM} - deposits {t.ActualDeposits:0.00}/{t.TargetDeposits:0.00} - loans {t.ActualLoans:0.00}/{t.TargetLoans:0.00}", "branch target");
         if (selected is null)
         {
             return true;
@@ -737,7 +737,7 @@ public sealed class BranchesMenu : SectionMenuBase
         decimal actualLoans = MenuHelper.ReadDecimalOrDefault("Actual loans", selected.ActualLoans);
         selected.ActualLoans = actualLoans;
         Result<BranchTarget> result = await _branchTargetService.UpdateAsync(selected);
-        PrintResult(result, "Branch target updated.");
+        PrintResult(result, "Branch target updated.", t => $"Month: {t.TargetMonth:yyyy-MM} - Deposits: {t.ActualDeposits:0.00}/{t.TargetDeposits:0.00} - Loans: {t.ActualLoans:0.00}/{t.TargetLoans:0.00}");
         return true;
     }
 
@@ -758,9 +758,9 @@ public sealed class BranchesMenu : SectionMenuBase
             new("List branch shifts (paged)", () => ShowListAsync("Branch Shifts", () => _branchShiftService.ListAsync(), s => $"{s.ShiftDate:yyyy-MM-dd} - {s.ShiftType} - {s.StartTime:hh\\:mm}-{s.EndTime:hh\\:mm} - {s.Status}")),
             new("Search branch shifts", SearchBranchShiftAsync),
             new("Add branch shift", AddBranchShiftAsync),
-            new("View branch shift details", () => ViewEntityAsync("View Branch Shift", () => _branchShiftService.ListAsync(), s => $"{s.ShiftDate:yyyy-MM-dd} - {s.ShiftType} - {s.Status}", "branch shift", s => { System.Console.WriteLine($"Branch id: {s.BranchId}"); System.Console.WriteLine($"Employee id: {s.EmployeeId}"); System.Console.WriteLine($"Shift date: {s.ShiftDate:yyyy-MM-dd}"); System.Console.WriteLine($"Shift type: {s.ShiftType}"); System.Console.WriteLine($"Start time: {s.StartTime:hh\\:mm}"); System.Console.WriteLine($"End time: {s.EndTime:hh\\:mm}"); System.Console.WriteLine($"Status: {s.Status}"); })),
+            new("View branch shift details", () => ViewEntityAsync("View Branch Shift", () => _branchShiftService.ListAsync(), s => $"{s.ShiftDate:yyyy-MM-dd} - {s.ShiftType} - {s.StartTime:hh\\:mm}-{s.EndTime:hh\\:mm} - {s.Status}", "branch shift", s => { System.Console.WriteLine($"Branch id: {s.BranchId}"); System.Console.WriteLine($"Employee id: {s.EmployeeId}"); System.Console.WriteLine($"Shift date: {s.ShiftDate:yyyy-MM-dd}"); System.Console.WriteLine($"Shift type: {s.ShiftType}"); System.Console.WriteLine($"Start time: {s.StartTime:hh\\:mm}"); System.Console.WriteLine($"End time: {s.EndTime:hh\\:mm}"); System.Console.WriteLine($"Status: {s.Status}"); })),
             new("Edit branch shift", EditBranchShiftAsync),
-            new("Delete branch shift", () => DeleteEntityAsync("Delete Branch Shift", () => _branchShiftService.ListAsync(), s => $"{s.ShiftDate:yyyy-MM-dd} - {s.ShiftType} - {s.Status}", "branch shift", id => _branchShiftService.DeleteAsync(id), "BranchShift")),
+            new("Delete branch shift", () => DeleteEntityAsync("Delete Branch Shift", () => _branchShiftService.ListAsync(), s => $"{s.ShiftDate:yyyy-MM-dd} - {s.ShiftType} - {s.StartTime:hh\\:mm}-{s.EndTime:hh\\:mm} - {s.Status}", "branch shift", id => _branchShiftService.DeleteAsync(id), "BranchShift")),
             new("Restore branch shift", () => RestoreEntityAsync("Restore Branch Shift", id => _branchShiftService.RestoreAsync(id), "BranchShift")),
             new("Complete shift", CompleteBranchShiftAsync),
             new("List shifts by branch", ListShiftsByBranchAsync)
@@ -773,7 +773,7 @@ public sealed class BranchesMenu : SectionMenuBase
         string term = MenuHelper.ReadRequiredText("Search term");
         IReadOnlyList<BranchShift> shifts = await _branchShiftService.ListAsync();
         IReadOnlyList<BranchShift> filtered = shifts.Where(s => s.ShiftType.ToString().Contains(term, StringComparison.OrdinalIgnoreCase) || s.Status.ToString().Contains(term, StringComparison.OrdinalIgnoreCase) || s.ShiftDate.ToString("yyyy-MM-dd").Contains(term, StringComparison.OrdinalIgnoreCase)).ToList();
-        MenuHelper.BrowsePaged(filtered, s => $"{s.ShiftDate:yyyy-MM-dd} - {s.ShiftType} - {s.Status}", "Search results");
+        MenuHelper.BrowsePaged(filtered, s => $"{s.ShiftDate:yyyy-MM-dd} - {s.ShiftType} - {s.StartTime:hh\\:mm}-{s.EndTime:hh\\:mm} - {s.Status}", "Search results");
         return true;
     }
 
@@ -781,14 +781,14 @@ public sealed class BranchesMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Add Branch Shift");
         IReadOnlyList<Branch> branches = await _branchService.ListAsync();
-        Branch? branch = MenuHelper.PickPaged(branches, b => $"{b.BranchCode} - {b.Name}", "branch");
+        Branch? branch = MenuHelper.PickPaged(branches, b => $"{b.BranchCode} - {b.Name} - {b.City} - {b.Phone}", "branch");
         if (branch is null)
         {
             return true;
         }
 
         IReadOnlyList<Employee> employees = await _employeeService.ListAsync();
-        Employee? employee = MenuHelper.PickPaged(employees, e => $"{e.FullName} - {e.JobTitle}", "employee");
+        Employee? employee = MenuHelper.PickPaged(employees, e => $"{e.FullName} - {e.JobTitle} - salary {e.Salary:0.00} - active: {e.IsActive}", "employee");
         if (employee is null)
         {
             return true;
@@ -808,7 +808,7 @@ public sealed class BranchesMenu : SectionMenuBase
             Status = BranchShiftStatus.Scheduled
         };
         Result<BranchShift> result = await _branchShiftService.CreateAsync(shift);
-        PrintResult(result, "Branch shift added.");
+        PrintResult(result, "Branch shift added.", s => $"Branch: {branch.BranchCode} - {branch.Name} - Employee: {employee.FullName} - Date: {s.ShiftDate:yyyy-MM-dd} - Type: {s.ShiftType} - {s.StartTime:hh':'mm}-{s.EndTime:hh':'mm} - Status: {s.Status}");
         return true;
     }
 
@@ -816,7 +816,7 @@ public sealed class BranchesMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Edit Branch Shift");
         IReadOnlyList<BranchShift> shifts = await _branchShiftService.ListAsync();
-        BranchShift? selected = MenuHelper.PickPaged(shifts, s => $"{s.ShiftDate:yyyy-MM-dd} - {s.ShiftType} - {s.Status}", "branch shift");
+        BranchShift? selected = MenuHelper.PickPaged(shifts, s => $"{s.ShiftDate:yyyy-MM-dd} - {s.ShiftType} - {s.StartTime:hh\\:mm}-{s.EndTime:hh\\:mm} - {s.Status}", "branch shift");
         if (selected is null)
         {
             return true;
@@ -838,7 +838,7 @@ public sealed class BranchesMenu : SectionMenuBase
         }
 
         Result<BranchShift> result = await _branchShiftService.UpdateAsync(selected);
-        PrintResult(result, "Branch shift updated.");
+        PrintResult(result, "Branch shift updated.", s => $"Date: {s.ShiftDate:yyyy-MM-dd} - Type: {s.ShiftType} - {s.StartTime:hh':'mm}-{s.EndTime:hh':'mm} - Status: {s.Status}");
         return true;
     }
 
@@ -846,14 +846,14 @@ public sealed class BranchesMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Complete Branch Shift");
         IReadOnlyList<BranchShift> shifts = await _branchShiftService.ListAsync();
-        BranchShift? selected = MenuHelper.PickPaged(shifts, s => $"{s.ShiftDate:yyyy-MM-dd} - {s.ShiftType} - {s.Status}", "branch shift");
+        BranchShift? selected = MenuHelper.PickPaged(shifts, s => $"{s.ShiftDate:yyyy-MM-dd} - {s.ShiftType} - {s.StartTime:hh\\:mm}-{s.EndTime:hh\\:mm} - {s.Status}", "branch shift");
         if (selected is null)
         {
             return true;
         }
 
         Result<BranchShift> result = await _branchShiftService.CompleteAsync(selected.Id);
-        PrintResult(result, "Branch shift completed.");
+        PrintResult(result, "Branch shift completed.", s => $"Date: {s.ShiftDate:yyyy-MM-dd} - Type: {s.ShiftType} - {s.StartTime:hh':'mm}-{s.EndTime:hh':'mm} - Status: {s.Status}");
         return true;
     }
 
@@ -861,7 +861,7 @@ public sealed class BranchesMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Shifts by Branch");
         IReadOnlyList<Branch> branches = await _branchService.ListAsync();
-        Branch? branch = MenuHelper.PickPaged(branches, b => $"{b.BranchCode} - {b.Name}", "branch");
+        Branch? branch = MenuHelper.PickPaged(branches, b => $"{b.BranchCode} - {b.Name} - {b.City} - {b.Phone}", "branch");
         if (branch is null)
         {
             return true;
@@ -879,9 +879,9 @@ public sealed class BranchesMenu : SectionMenuBase
             new("List branch cash forecasts (paged)", () => ShowListAsync("Branch Cash Forecasts", () => _branchCashForecastService.ListAsync(), f => $"{f.ForecastDate:yyyy-MM-dd} - in {f.ExpectedCashIn:0.00} - out {f.ExpectedCashOut:0.00} - required {f.RequiredCash:0.00}")),
             new("Search branch cash forecasts", SearchBranchCashForecastAsync),
             new("Add branch cash forecast", AddBranchCashForecastAsync),
-            new("View branch cash forecast details", () => ViewEntityAsync("View Branch Cash Forecast", () => _branchCashForecastService.ListAsync(), f => $"{f.ForecastDate:yyyy-MM-dd} - required {f.RequiredCash:0.00}", "branch cash forecast", f => { System.Console.WriteLine($"Branch id: {f.BranchId}"); System.Console.WriteLine($"Forecast date: {f.ForecastDate:yyyy-MM-dd}"); System.Console.WriteLine($"Expected cash in: {f.ExpectedCashIn:0.00}"); System.Console.WriteLine($"Expected cash out: {f.ExpectedCashOut:0.00}"); System.Console.WriteLine($"Required cash: {f.RequiredCash:0.00}"); System.Console.WriteLine($"Status: {f.Status}"); })),
+            new("View branch cash forecast details", () => ViewEntityAsync("View Branch Cash Forecast", () => _branchCashForecastService.ListAsync(), f => $"{f.ForecastDate:yyyy-MM-dd} - in {f.ExpectedCashIn:0.00} - out {f.ExpectedCashOut:0.00} - required {f.RequiredCash:0.00}", "branch cash forecast", f => { System.Console.WriteLine($"Branch id: {f.BranchId}"); System.Console.WriteLine($"Forecast date: {f.ForecastDate:yyyy-MM-dd}"); System.Console.WriteLine($"Expected cash in: {f.ExpectedCashIn:0.00}"); System.Console.WriteLine($"Expected cash out: {f.ExpectedCashOut:0.00}"); System.Console.WriteLine($"Required cash: {f.RequiredCash:0.00}"); System.Console.WriteLine($"Status: {f.Status}"); })),
             new("Edit branch cash forecast", EditBranchCashForecastAsync),
-            new("Delete branch cash forecast", () => DeleteEntityAsync("Delete Branch Cash Forecast", () => _branchCashForecastService.ListAsync(), f => $"{f.ForecastDate:yyyy-MM-dd} - required {f.RequiredCash:0.00}", "branch cash forecast", id => _branchCashForecastService.DeleteAsync(id), "BranchCashForecast")),
+            new("Delete branch cash forecast", () => DeleteEntityAsync("Delete Branch Cash Forecast", () => _branchCashForecastService.ListAsync(), f => $"{f.ForecastDate:yyyy-MM-dd} - in {f.ExpectedCashIn:0.00} - out {f.ExpectedCashOut:0.00} - required {f.RequiredCash:0.00}", "branch cash forecast", id => _branchCashForecastService.DeleteAsync(id), "BranchCashForecast")),
             new("Restore branch cash forecast", () => RestoreEntityAsync("Restore Branch Cash Forecast", id => _branchCashForecastService.RestoreAsync(id), "BranchCashForecast")),
             new("Forecast for branch", ForecastForBranchAsync)
         });
@@ -901,7 +901,7 @@ public sealed class BranchesMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Add Branch Cash Forecast");
         IReadOnlyList<Branch> branches = await _branchService.ListAsync();
-        Branch? branch = MenuHelper.PickPaged(branches, b => $"{b.BranchCode} - {b.Name}", "branch");
+        Branch? branch = MenuHelper.PickPaged(branches, b => $"{b.BranchCode} - {b.Name} - {b.City} - {b.Phone}", "branch");
         if (branch is null)
         {
             return true;
@@ -920,7 +920,7 @@ public sealed class BranchesMenu : SectionMenuBase
             Status = 0
         };
         Result<BranchCashForecast> result = await _branchCashForecastService.CreateAsync(forecast);
-        PrintResult(result, "Branch cash forecast added.");
+        PrintResult(result, "Branch cash forecast added.", f => $"Branch: {branch.BranchCode} - {branch.Name} - Date: {f.ForecastDate:yyyy-MM-dd} - In: {f.ExpectedCashIn:0.00} - Out: {f.ExpectedCashOut:0.00} - Required cash: {f.RequiredCash:0.00}");
         return true;
     }
 
@@ -928,7 +928,7 @@ public sealed class BranchesMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Edit Branch Cash Forecast");
         IReadOnlyList<BranchCashForecast> forecasts = await _branchCashForecastService.ListAsync();
-        BranchCashForecast? selected = MenuHelper.PickPaged(forecasts, f => $"{f.ForecastDate:yyyy-MM-dd} - required {f.RequiredCash:0.00}", "branch cash forecast");
+        BranchCashForecast? selected = MenuHelper.PickPaged(forecasts, f => $"{f.ForecastDate:yyyy-MM-dd} - in {f.ExpectedCashIn:0.00} - out {f.ExpectedCashOut:0.00} - required {f.RequiredCash:0.00}", "branch cash forecast");
         if (selected is null)
         {
             return true;
@@ -943,7 +943,7 @@ public sealed class BranchesMenu : SectionMenuBase
         selected.ExpectedCashIn = MenuHelper.ReadDecimalOrDefault("Expected cash in", selected.ExpectedCashIn);
         selected.ExpectedCashOut = MenuHelper.ReadDecimalOrDefault("Expected cash out", selected.ExpectedCashOut);
         Result<BranchCashForecast> result = await _branchCashForecastService.UpdateAsync(selected);
-        PrintResult(result, "Branch cash forecast updated.");
+        PrintResult(result, "Branch cash forecast updated.", f => $"Date: {f.ForecastDate:yyyy-MM-dd} - In: {f.ExpectedCashIn:0.00} - Out: {f.ExpectedCashOut:0.00} - Required cash: {f.RequiredCash:0.00}");
         return true;
     }
 
@@ -951,7 +951,7 @@ public sealed class BranchesMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Forecast for Branch");
         IReadOnlyList<Branch> branches = await _branchService.ListAsync();
-        Branch? branch = MenuHelper.PickPaged(branches, b => $"{b.BranchCode} - {b.Name}", "branch");
+        Branch? branch = MenuHelper.PickPaged(branches, b => $"{b.BranchCode} - {b.Name} - {b.City} - {b.Phone}", "branch");
         if (branch is null)
         {
             return true;
@@ -967,7 +967,7 @@ public sealed class BranchesMenu : SectionMenuBase
             System.Console.WriteLine($"Required cash: {result.Value.RequiredCash:0.00}");
         }
 
-        PrintResult(result, "Branch cash forecast ready.");
+        PrintResult(result, $"Branch cash forecast ready. Required cash: {result.Value?.RequiredCash:0.00}.");
         return true;
     }
 
@@ -978,9 +978,9 @@ public sealed class BranchesMenu : SectionMenuBase
             new("List employee performance reviews (paged)", () => ShowListAsync("Employee Performance Reviews", () => _employeePerformanceService.ListAsync(), r => $"{r.ReviewPeriod} - operations {r.OperationsCompleted} - resolved {r.ComplaintsResolved} - errors {r.ErrorsCount} - score {r.Score}")),
             new("Search employee performance reviews", SearchEmployeePerformanceReviewAsync),
             new("Add employee performance review", AddEmployeePerformanceReviewAsync),
-            new("View employee performance review details", () => ViewEntityAsync("View Employee Performance Review", () => _employeePerformanceService.ListAsync(), r => $"{r.ReviewPeriod} - score {r.Score}", "employee performance review", r => { System.Console.WriteLine($"Employee id: {r.EmployeeId}"); System.Console.WriteLine($"Review period: {r.ReviewPeriod}"); System.Console.WriteLine($"Operations completed: {r.OperationsCompleted}"); System.Console.WriteLine($"Complaints resolved: {r.ComplaintsResolved}"); System.Console.WriteLine($"Errors count: {r.ErrorsCount}"); System.Console.WriteLine($"Score: {r.Score}"); System.Console.WriteLine($"Reviewer: {r.ReviewerName}"); System.Console.WriteLine($"Review date: {r.ReviewDate:yyyy-MM-dd}"); })),
+            new("View employee performance review details", () => ViewEntityAsync("View Employee Performance Review", () => _employeePerformanceService.ListAsync(), r => $"{r.ReviewPeriod} - operations {r.OperationsCompleted} - resolved {r.ComplaintsResolved} - errors {r.ErrorsCount} - score {r.Score}", "employee performance review", r => { System.Console.WriteLine($"Employee id: {r.EmployeeId}"); System.Console.WriteLine($"Review period: {r.ReviewPeriod}"); System.Console.WriteLine($"Operations completed: {r.OperationsCompleted}"); System.Console.WriteLine($"Complaints resolved: {r.ComplaintsResolved}"); System.Console.WriteLine($"Errors count: {r.ErrorsCount}"); System.Console.WriteLine($"Score: {r.Score}"); System.Console.WriteLine($"Reviewer: {r.ReviewerName}"); System.Console.WriteLine($"Review date: {r.ReviewDate:yyyy-MM-dd}"); })),
             new("Edit employee performance review", EditEmployeePerformanceReviewAsync),
-            new("Delete employee performance review", () => DeleteEntityAsync("Delete Employee Performance Review", () => _employeePerformanceService.ListAsync(), r => $"{r.ReviewPeriod} - score {r.Score}", "employee performance review", id => _employeePerformanceService.DeleteAsync(id), "EmployeePerformanceReview")),
+            new("Delete employee performance review", () => DeleteEntityAsync("Delete Employee Performance Review", () => _employeePerformanceService.ListAsync(), r => $"{r.ReviewPeriod} - operations {r.OperationsCompleted} - resolved {r.ComplaintsResolved} - errors {r.ErrorsCount} - score {r.Score}", "employee performance review", id => _employeePerformanceService.DeleteAsync(id), "EmployeePerformanceReview")),
             new("Restore employee performance review", () => RestoreEntityAsync("Restore Employee Performance Review", id => _employeePerformanceService.RestoreAsync(id), "EmployeePerformanceReview")),
             new("Evaluate employee", EvaluateEmployeeAsync)
         });
@@ -992,7 +992,7 @@ public sealed class BranchesMenu : SectionMenuBase
         string term = MenuHelper.ReadRequiredText("Search term");
         IReadOnlyList<EmployeePerformanceReview> reviews = await _employeePerformanceService.ListAsync();
         IReadOnlyList<EmployeePerformanceReview> filtered = reviews.Where(r => r.ReviewPeriod.Contains(term, StringComparison.OrdinalIgnoreCase) || r.ReviewerName.Contains(term, StringComparison.OrdinalIgnoreCase)).ToList();
-        MenuHelper.BrowsePaged(filtered, r => $"{r.ReviewPeriod} - operations {r.OperationsCompleted} - score {r.Score}", "Search results");
+        MenuHelper.BrowsePaged(filtered, r => $"{r.ReviewPeriod} - operations {r.OperationsCompleted} - resolved {r.ComplaintsResolved} - errors {r.ErrorsCount} - score {r.Score}", "Search results");
         return true;
     }
 
@@ -1000,7 +1000,7 @@ public sealed class BranchesMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Add Employee Performance Review");
         IReadOnlyList<Employee> employees = await _employeeService.ListAsync();
-        Employee? employee = MenuHelper.PickPaged(employees, e => $"{e.FullName} - {e.JobTitle}", "employee");
+        Employee? employee = MenuHelper.PickPaged(employees, e => $"{e.FullName} - {e.JobTitle} - salary {e.Salary:0.00} - active: {e.IsActive}", "employee");
         if (employee is null)
         {
             return true;
@@ -1025,7 +1025,7 @@ public sealed class BranchesMenu : SectionMenuBase
             ReviewDate = reviewDate.Date
         };
         Result<EmployeePerformanceReview> result = await _employeePerformanceService.CreateAsync(review);
-        PrintResult(result, "Employee performance review added.");
+        PrintResult(result, "Employee performance review added.", r => $"Employee: {employee.FullName} - Period: {r.ReviewPeriod} - Operations: {r.OperationsCompleted} - Resolved: {r.ComplaintsResolved} - Errors: {r.ErrorsCount} - Score: {r.Score}");
         return true;
     }
 
@@ -1033,7 +1033,7 @@ public sealed class BranchesMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Edit Employee Performance Review");
         IReadOnlyList<EmployeePerformanceReview> reviews = await _employeePerformanceService.ListAsync();
-        EmployeePerformanceReview? selected = MenuHelper.PickPaged(reviews, r => $"{r.ReviewPeriod} - score {r.Score}", "employee performance review");
+        EmployeePerformanceReview? selected = MenuHelper.PickPaged(reviews, r => $"{r.ReviewPeriod} - operations {r.OperationsCompleted} - resolved {r.ComplaintsResolved} - errors {r.ErrorsCount} - score {r.Score}", "employee performance review");
         if (selected is null)
         {
             return true;
@@ -1070,7 +1070,7 @@ public sealed class BranchesMenu : SectionMenuBase
         }
 
         Result<EmployeePerformanceReview> result = await _employeePerformanceService.UpdateAsync(selected);
-        PrintResult(result, "Employee performance review updated.");
+        PrintResult(result, "Employee performance review updated.", r => $"Period: {r.ReviewPeriod} - Operations: {r.OperationsCompleted} - Resolved: {r.ComplaintsResolved} - Errors: {r.ErrorsCount} - Score: {r.Score}");
         return true;
     }
 
@@ -1078,7 +1078,7 @@ public sealed class BranchesMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Evaluate Employee");
         IReadOnlyList<Employee> employees = await _employeeService.ListAsync();
-        Employee? employee = MenuHelper.PickPaged(employees, e => $"{e.FullName} - {e.JobTitle}", "employee");
+        Employee? employee = MenuHelper.PickPaged(employees, e => $"{e.FullName} - {e.JobTitle} - salary {e.Salary:0.00} - active: {e.IsActive}", "employee");
         if (employee is null)
         {
             return true;
@@ -1094,7 +1094,7 @@ public sealed class BranchesMenu : SectionMenuBase
             System.Console.WriteLine($"Score: {result.Value.Score}");
         }
 
-        PrintResult(result, "Employee evaluated.");
+        PrintResult(result, $"Employee evaluated: {employee.FullName}. Period: {result.Value?.ReviewPeriod} - Score: {result.Value?.Score}.");
         return true;
     }
 }

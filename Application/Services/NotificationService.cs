@@ -79,7 +79,7 @@ public sealed class NotificationService : INotificationService
         return Result.Success();
     }
 
-    public async Task MarkAllReadAsync(CancellationToken cancellationToken = default)
+    public async Task<int> MarkAllReadAsync(CancellationToken cancellationToken = default)
     {
         IReadOnlyList<Notification> unread = await _notifications.FindAsync(n => !n.IsRead, cancellationToken);
         foreach (Notification notification in unread)
@@ -87,6 +87,8 @@ public sealed class NotificationService : INotificationService
             notification.IsRead = true;
             await _notifications.UpdateAsync(notification, cancellationToken);
         }
+
+        return unread.Count;
     }
 
     public async Task<Result> DeleteAsync(Guid id, CancellationToken cancellationToken = default)

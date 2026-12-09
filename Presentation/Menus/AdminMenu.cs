@@ -144,9 +144,9 @@ public sealed class AdminMenu : SectionMenuBase
             new("List permissions (paged)", () => ShowListAsync("Permissions", () => _permissionService.ListAsync(), p => $"{p.PermissionCode} - {p.Name} - section {p.SectionKey}")),
             new("Search permissions", SearchPermissionAsync),
             new("Add permission", AddPermissionAsync),
-            new("View permission details", () => ViewEntityAsync("View Permission", () => _permissionService.ListAsync(), p => $"{p.PermissionCode} - {p.Name}", "permission", p => { System.Console.WriteLine($"Permission code: {p.PermissionCode}"); System.Console.WriteLine($"Name: {p.Name}"); System.Console.WriteLine($"Section key: {p.SectionKey}"); System.Console.WriteLine($"Description: {p.Description ?? "-"}"); })),
+            new("View permission details", () => ViewEntityAsync("View Permission", () => _permissionService.ListAsync(), p => $"{p.PermissionCode} - {p.Name} - section {p.SectionKey}", "permission", p => { System.Console.WriteLine($"Permission code: {p.PermissionCode}"); System.Console.WriteLine($"Name: {p.Name}"); System.Console.WriteLine($"Section key: {p.SectionKey}"); System.Console.WriteLine($"Description: {p.Description ?? "-"}"); })),
             new("Edit permission", EditPermissionAsync),
-            new("Delete permission", () => DeleteEntityAsync("Delete Permission", () => _permissionService.ListAsync(), p => $"{p.PermissionCode} - {p.Name}", "permission", id => _permissionService.DeleteAsync(id), "Permission")),
+            new("Delete permission", () => DeleteEntityAsync("Delete Permission", () => _permissionService.ListAsync(), p => $"{p.PermissionCode} - {p.Name} - section {p.SectionKey}", "permission", id => _permissionService.DeleteAsync(id), "Permission")),
             new("Restore permission", () => RestoreEntityAsync("Restore Permission", id => _permissionService.RestoreAsync(id), "Permission")),
             new("Grant permission to role", GrantPermissionAsync),
             new("Revoke permission from role", RevokePermissionAsync),
@@ -179,7 +179,7 @@ public sealed class AdminMenu : SectionMenuBase
             Description = description
         };
         Result<Permission> result = await _permissionService.CreateAsync(permission);
-        PrintResult(result, "Permission added.");
+        PrintResult(result, "Permission added.", p => $"Permission code: {p.PermissionCode} - Name: {p.Name} - Section: {p.SectionKey}");
         return true;
     }
 
@@ -187,7 +187,7 @@ public sealed class AdminMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Edit Permission");
         IReadOnlyList<Permission> permissions = await _permissionService.ListAsync();
-        Permission? selected = MenuHelper.PickPaged(permissions, p => $"{p.PermissionCode} - {p.Name}", "permission");
+        Permission? selected = MenuHelper.PickPaged(permissions, p => $"{p.PermissionCode} - {p.Name} - section {p.SectionKey}", "permission");
         if (selected is null)
         {
             return true;
@@ -212,7 +212,7 @@ public sealed class AdminMenu : SectionMenuBase
         }
 
         Result<Permission> result = await _permissionService.UpdateAsync(selected);
-        PrintResult(result, "Permission updated.");
+        PrintResult(result, "Permission updated.", p => $"Permission code: {p.PermissionCode} - Name: {p.Name} - Section: {p.SectionKey}");
         return true;
     }
 
@@ -220,7 +220,7 @@ public sealed class AdminMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Grant Permission to Role");
         IReadOnlyList<Permission> permissions = await _permissionService.ListAsync();
-        Permission? permission = MenuHelper.PickPaged(permissions, p => $"{p.PermissionCode} - {p.Name}", "permission");
+        Permission? permission = MenuHelper.PickPaged(permissions, p => $"{p.PermissionCode} - {p.Name} - section {p.SectionKey}", "permission");
         if (permission is null)
         {
             return true;
@@ -228,7 +228,7 @@ public sealed class AdminMenu : SectionMenuBase
 
         UserRole role = MenuHelper.ReadEnum<UserRole>("Role");
         Result<RolePermission> result = await _permissionService.GrantAsync(role, permission.Id);
-        PrintResult(result, "Permission granted.");
+        PrintResult(result, "Permission granted.", rp => $"Permission code: {permission.PermissionCode} - Name: {permission.Name} - Role: {role} - Granted: {(rp.IsGranted ? "Yes" : "No")}");
         return true;
     }
 
@@ -236,7 +236,7 @@ public sealed class AdminMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Revoke Permission from Role");
         IReadOnlyList<Permission> permissions = await _permissionService.ListAsync();
-        Permission? permission = MenuHelper.PickPaged(permissions, p => $"{p.PermissionCode} - {p.Name}", "permission");
+        Permission? permission = MenuHelper.PickPaged(permissions, p => $"{p.PermissionCode} - {p.Name} - section {p.SectionKey}", "permission");
         if (permission is null)
         {
             return true;
@@ -244,7 +244,7 @@ public sealed class AdminMenu : SectionMenuBase
 
         UserRole role = MenuHelper.ReadEnum<UserRole>("Role");
         Result<RolePermission> result = await _permissionService.RevokeAsync(role, permission.Id);
-        PrintResult(result, "Permission revoked.");
+        PrintResult(result, "Permission revoked.", rp => $"Permission code: {permission.PermissionCode} - Name: {permission.Name} - Role: {role} - Granted: {(rp.IsGranted ? "Yes" : "No")}");
         return true;
     }
 
@@ -266,13 +266,17 @@ public sealed class AdminMenu : SectionMenuBase
             new("List pending approval requests (paged)", () => ShowListAsync("Pending Approval Requests", () => _approvalService.ListPendingRequestsAsync(), r => $"{r.OperationType} - {r.RequestedBy} - {r.RequestedDate:yyyy-MM-dd}")),
             new("Search approval requests", SearchApprovalRequestAsync),
             new("Submit approval request", SubmitApprovalRequestAsync),
-            new("View approval request details", () => ViewEntityAsync("View Approval Request", () => _approvalService.ListRequestsAsync(), r => $"{r.OperationType} - {r.RequestedBy} - {r.Status}", "approval request", r => { System.Console.WriteLine($"Workflow id: {r.WorkflowId}"); System.Console.WriteLine($"Requested by: {r.RequestedBy}"); System.Console.WriteLine($"Operation type: {r.OperationType}"); System.Console.WriteLine($"Entity: {r.EntityName} ({r.EntityId})"); System.Console.WriteLine($"Amount: {(r.Amount.HasValue ? r.Amount.Value.ToString("0.00") : "-")}"); System.Console.WriteLine($"Status: {r.Status}"); System.Console.WriteLine($"Approvals: {r.ApprovalsCount}"); System.Console.WriteLine($"Requested date: {r.RequestedDate:yyyy-MM-dd HH:mm}"); System.Console.WriteLine($"Decided date: {(r.DecidedDate.HasValue ? r.DecidedDate.Value.ToString("yyyy-MM-dd HH:mm") : "-")}"); })),
+            new("View approval request details", async () =>
+            {
+                IReadOnlyList<ApprovalWorkflow> workflows = await _approvalService.ListWorkflowsAsync();
+                return await ViewEntityAsync("View Approval Request", () => _approvalService.ListRequestsAsync(), r => $"{r.OperationType} - {r.RequestedBy} - {r.Status} - {r.RequestedDate:yyyy-MM-dd} - approvals {r.ApprovalsCount}/{workflows.FirstOrDefault(w => w.Id == r.WorkflowId)?.RequiredApprovals.ToString() ?? "?"}", "approval request", r => { System.Console.WriteLine($"Workflow id: {r.WorkflowId}"); System.Console.WriteLine($"Requested by: {r.RequestedBy}"); System.Console.WriteLine($"Operation type: {r.OperationType}"); System.Console.WriteLine($"Entity: {r.EntityName} ({r.EntityId})"); System.Console.WriteLine($"Amount: {(r.Amount.HasValue ? r.Amount.Value.ToString("0.00") : "-")}"); System.Console.WriteLine($"Status: {r.Status}"); System.Console.WriteLine($"Approvals: {r.ApprovalsCount}"); System.Console.WriteLine($"Required approvals: {workflows.FirstOrDefault(w => w.Id == r.WorkflowId)?.RequiredApprovals.ToString() ?? "-"}"); System.Console.WriteLine($"Requested date: {r.RequestedDate:yyyy-MM-dd HH:mm}"); System.Console.WriteLine($"Decided date: {(r.DecidedDate.HasValue ? r.DecidedDate.Value.ToString("yyyy-MM-dd HH:mm") : "-")}"); });
+            }),
             new("Approve approval request", ApproveApprovalRequestAsync),
             new("Reject approval request", RejectApprovalRequestAsync),
             new("List approval workflows", () => ShowListAsync("Approval Workflows", () => _approvalService.ListWorkflowsAsync(), w => $"{w.WorkflowCode} - {w.Name} - {w.RequiredApprovals} approvals - {(w.IsActive ? "Active" : "Inactive")}")),
             new("Add approval workflow", AddApprovalWorkflowAsync),
             new("Edit approval workflow", EditApprovalWorkflowAsync),
-            new("Delete approval workflow", () => DeleteEntityAsync("Delete Approval Workflow", () => _approvalService.ListWorkflowsAsync(), w => $"{w.WorkflowCode} - {w.Name}", "approval workflow", id => _approvalService.DeleteWorkflowAsync(id), "ApprovalWorkflow")),
+            new("Delete approval workflow", () => DeleteEntityAsync("Delete Approval Workflow", () => _approvalService.ListWorkflowsAsync(), w => $"{w.WorkflowCode} - {w.Name} - {w.RequiredApprovals} approvals - {(w.IsActive ? "Active" : "Inactive")}", "approval workflow", id => _approvalService.DeleteWorkflowAsync(id), "ApprovalWorkflow")),
             new("Restore approval workflow", () => RestoreEntityAsync("Restore Approval Workflow", id => _approvalService.RestoreWorkflowAsync(id), "ApprovalWorkflow"))
         });
     }
@@ -291,7 +295,7 @@ public sealed class AdminMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Submit Approval Request");
         IReadOnlyList<ApprovalWorkflow> workflows = await _approvalService.ListWorkflowsAsync();
-        ApprovalWorkflow? workflow = MenuHelper.PickPaged(workflows, w => $"{w.WorkflowCode} - {w.Name} - {w.RequiredApprovals} approvals", "approval workflow");
+        ApprovalWorkflow? workflow = MenuHelper.PickPaged(workflows, w => $"{w.WorkflowCode} - {w.Name} - {w.RequiredApprovals} approvals - {(w.IsActive ? "Active" : "Inactive")}", "approval workflow");
         if (workflow is null)
         {
             return true;
@@ -322,7 +326,7 @@ public sealed class AdminMenu : SectionMenuBase
             DecidedDate = null
         };
         Result<ApprovalRequest> result = await _approvalService.SubmitRequestAsync(request);
-        PrintResult(result, "Approval request submitted.");
+        PrintResult(result, "Approval request submitted.", r => $"Operation type: {r.OperationType} - Requested by: {r.RequestedBy} - Amount: {(r.Amount.HasValue ? r.Amount.Value.ToString("0.00") : "-")} - Status: {r.Status} - Requested date: {r.RequestedDate:yyyy-MM-dd HH:mm}");
         return true;
     }
 
@@ -330,15 +334,17 @@ public sealed class AdminMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Approve Approval Request");
         IReadOnlyList<ApprovalRequest> requests = await _approvalService.ListPendingRequestsAsync();
-        ApprovalRequest? selected = MenuHelper.PickPaged(requests, r => $"{r.OperationType} - {r.RequestedBy} - approvals {r.ApprovalsCount}", "approval request");
+        IReadOnlyList<ApprovalWorkflow> workflows = await _approvalService.ListWorkflowsAsync();
+        ApprovalRequest? selected = MenuHelper.PickPaged(requests, r => $"{r.OperationType} - {r.RequestedBy} - {r.Status} - {r.RequestedDate:yyyy-MM-dd} - approvals {r.ApprovalsCount}/{workflows.FirstOrDefault(w => w.Id == r.WorkflowId)?.RequiredApprovals.ToString() ?? "?"}", "approval request");
         if (selected is null)
         {
             return true;
         }
 
         string approver = MenuHelper.ReadRequiredText("Approver");
+        string requiredApprovals = workflows.FirstOrDefault(w => w.Id == selected.WorkflowId)?.RequiredApprovals.ToString() ?? "?";
         Result<ApprovalRequest> result = await _approvalService.ApproveRequestAsync(selected.Id, approver);
-        PrintResult(result, "Approval request approved.");
+        PrintResult(result, "Approval request approved.", r => $"Operation type: {r.OperationType} - Requested by: {r.RequestedBy} - Amount: {(r.Amount.HasValue ? r.Amount.Value.ToString("0.00") : "-")} - Approvals: {r.ApprovalsCount}/{requiredApprovals} - Status: {r.Status}");
         return true;
     }
 
@@ -346,7 +352,8 @@ public sealed class AdminMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Reject Approval Request");
         IReadOnlyList<ApprovalRequest> requests = await _approvalService.ListPendingRequestsAsync();
-        ApprovalRequest? selected = MenuHelper.PickPaged(requests, r => $"{r.OperationType} - {r.RequestedBy} - approvals {r.ApprovalsCount}", "approval request");
+        IReadOnlyList<ApprovalWorkflow> workflows = await _approvalService.ListWorkflowsAsync();
+        ApprovalRequest? selected = MenuHelper.PickPaged(requests, r => $"{r.OperationType} - {r.RequestedBy} - {r.Status} - {r.RequestedDate:yyyy-MM-dd} - approvals {r.ApprovalsCount}/{workflows.FirstOrDefault(w => w.Id == r.WorkflowId)?.RequiredApprovals.ToString() ?? "?"}", "approval request");
         if (selected is null)
         {
             return true;
@@ -354,7 +361,7 @@ public sealed class AdminMenu : SectionMenuBase
 
         string approver = MenuHelper.ReadRequiredText("Approver");
         Result<ApprovalRequest> result = await _approvalService.RejectRequestAsync(selected.Id, approver);
-        PrintResult(result, "Approval request rejected.");
+        PrintResult(result, "Approval request rejected.", r => $"Operation type: {r.OperationType} - Requested by: {r.RequestedBy} - Amount: {(r.Amount.HasValue ? r.Amount.Value.ToString("0.00") : "-")} - Status: {r.Status}");
         return true;
     }
 
@@ -375,7 +382,7 @@ public sealed class AdminMenu : SectionMenuBase
             IsActive = isActive
         };
         Result<ApprovalWorkflow> result = await _approvalService.CreateWorkflowAsync(workflow);
-        PrintResult(result, "Approval workflow added.");
+        PrintResult(result, "Approval workflow added.", w => $"Workflow code: {w.WorkflowCode} - Name: {w.Name} - Operation type: {w.OperationType} - Required approvals: {w.RequiredApprovals} - Status: {(w.IsActive ? "Active" : "Inactive")}");
         return true;
     }
 
@@ -383,7 +390,7 @@ public sealed class AdminMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Edit Approval Workflow");
         IReadOnlyList<ApprovalWorkflow> workflows = await _approvalService.ListWorkflowsAsync();
-        ApprovalWorkflow? selected = MenuHelper.PickPaged(workflows, w => $"{w.WorkflowCode} - {w.Name}", "approval workflow");
+        ApprovalWorkflow? selected = MenuHelper.PickPaged(workflows, w => $"{w.WorkflowCode} - {w.Name} - {w.RequiredApprovals} approvals - {(w.IsActive ? "Active" : "Inactive")}", "approval workflow");
         if (selected is null)
         {
             return true;
@@ -421,7 +428,7 @@ public sealed class AdminMenu : SectionMenuBase
         }
 
         Result<ApprovalWorkflow> result = await _approvalService.UpdateWorkflowAsync(selected);
-        PrintResult(result, "Approval workflow updated.");
+        PrintResult(result, "Approval workflow updated.", w => $"Workflow code: {w.WorkflowCode} - Name: {w.Name} - Operation type: {w.OperationType} - Required approvals: {w.RequiredApprovals} - Status: {(w.IsActive ? "Active" : "Inactive")}");
         return true;
     }
 
@@ -432,9 +439,9 @@ public sealed class AdminMenu : SectionMenuBase
             new("List backup jobs (paged)", () => ShowListAsync("Backup Jobs", () => _backupService.ListAsync(), j => $"{j.JobName} - {j.DatabaseName} - {j.Schedule} - {(j.IsActive ? "Active" : "Inactive")}")),
             new("Search backup jobs", SearchBackupJobAsync),
             new("Add backup job", AddBackupJobAsync),
-            new("View backup job details", () => ViewEntityAsync("View Backup Job", () => _backupService.ListAsync(), j => $"{j.JobName} - {j.DatabaseName}", "backup job", j => { System.Console.WriteLine($"Job name: {j.JobName}"); System.Console.WriteLine($"Database name: {j.DatabaseName}"); System.Console.WriteLine($"Schedule: {j.Schedule}"); System.Console.WriteLine($"Last run date: {(j.LastRunDate.HasValue ? j.LastRunDate.Value.ToString("yyyy-MM-dd HH:mm") : "-")}"); System.Console.WriteLine($"Is active: {(j.IsActive ? "Yes" : "No")}"); })),
+            new("View backup job details", () => ViewEntityAsync("View Backup Job", () => _backupService.ListAsync(), j => $"{j.JobName} - {j.DatabaseName} - {j.Schedule} - {(j.IsActive ? "Active" : "Inactive")}", "backup job", j => { System.Console.WriteLine($"Job name: {j.JobName}"); System.Console.WriteLine($"Database name: {j.DatabaseName}"); System.Console.WriteLine($"Schedule: {j.Schedule}"); System.Console.WriteLine($"Last run date: {(j.LastRunDate.HasValue ? j.LastRunDate.Value.ToString("yyyy-MM-dd HH:mm") : "-")}"); System.Console.WriteLine($"Is active: {(j.IsActive ? "Yes" : "No")}"); })),
             new("Edit backup job", EditBackupJobAsync),
-            new("Delete backup job", () => DeleteEntityAsync("Delete Backup Job", () => _backupService.ListAsync(), j => $"{j.JobName} - {j.DatabaseName}", "backup job", id => _backupService.DeleteAsync(id), "BackupJob")),
+            new("Delete backup job", () => DeleteEntityAsync("Delete Backup Job", () => _backupService.ListAsync(), j => $"{j.JobName} - {j.DatabaseName} - {j.Schedule} - {(j.IsActive ? "Active" : "Inactive")}", "backup job", id => _backupService.DeleteAsync(id), "BackupJob")),
             new("Restore backup job", () => RestoreEntityAsync("Restore Backup Job", id => _backupService.RestoreAsync(id), "BackupJob")),
             new("Run backup", RunBackupJobAsync),
             new("List backup history", ListBackupHistoryAsync)
@@ -467,7 +474,7 @@ public sealed class AdminMenu : SectionMenuBase
             IsActive = isActive
         };
         Result<BackupJob> result = await _backupService.CreateAsync(job);
-        PrintResult(result, "Backup job added.");
+        PrintResult(result, "Backup job added.", j => $"Job name: {j.JobName} - Database: {j.DatabaseName} - Schedule: {j.Schedule} - Status: {(j.IsActive ? "Active" : "Inactive")}");
         return true;
     }
 
@@ -475,7 +482,7 @@ public sealed class AdminMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Edit Backup Job");
         IReadOnlyList<BackupJob> jobs = await _backupService.ListAsync();
-        BackupJob? selected = MenuHelper.PickPaged(jobs, j => $"{j.JobName} - {j.DatabaseName}", "backup job");
+        BackupJob? selected = MenuHelper.PickPaged(jobs, j => $"{j.JobName} - {j.DatabaseName} - {j.Schedule} - {(j.IsActive ? "Active" : "Inactive")}", "backup job");
         if (selected is null)
         {
             return true;
@@ -500,7 +507,7 @@ public sealed class AdminMenu : SectionMenuBase
         }
 
         Result<BackupJob> result = await _backupService.UpdateAsync(selected);
-        PrintResult(result, "Backup job updated.");
+        PrintResult(result, "Backup job updated.", j => $"Job name: {j.JobName} - Database: {j.DatabaseName} - Schedule: {j.Schedule} - Status: {(j.IsActive ? "Active" : "Inactive")}");
         return true;
     }
 
@@ -508,7 +515,7 @@ public sealed class AdminMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Run Backup Job");
         IReadOnlyList<BackupJob> jobs = await _backupService.ListAsync();
-        BackupJob? selected = MenuHelper.PickPaged(jobs, j => $"{j.JobName} - {j.DatabaseName}", "backup job");
+        BackupJob? selected = MenuHelper.PickPaged(jobs, j => $"{j.JobName} - {j.DatabaseName} - {j.Schedule} - {(j.IsActive ? "Active" : "Inactive")}", "backup job");
         if (selected is null)
         {
             return true;
@@ -522,7 +529,7 @@ public sealed class AdminMenu : SectionMenuBase
             System.Console.WriteLine($"Status: {result.Value.Status}");
         }
 
-        PrintResult(result, "Backup completed.");
+        PrintResult(result, $"Backup completed. Backup file: {result.Value?.BackupFile ?? "-"}.");
         return true;
     }
 
@@ -530,7 +537,7 @@ public sealed class AdminMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Backup History");
         IReadOnlyList<BackupJob> jobs = await _backupService.ListAsync();
-        BackupJob? selected = MenuHelper.PickPaged(jobs, j => $"{j.JobName} - {j.DatabaseName}", "backup job");
+        BackupJob? selected = MenuHelper.PickPaged(jobs, j => $"{j.JobName} - {j.DatabaseName} - {j.Schedule} - {(j.IsActive ? "Active" : "Inactive")}", "backup job");
         if (selected is null)
         {
             return true;
@@ -548,9 +555,9 @@ public sealed class AdminMenu : SectionMenuBase
             new("List system logs (paged)", () => ShowListAsync("System Logs", () => _systemLogService.ListAsync(), l => $"{l.LoggedAt:yyyy-MM-dd HH:mm} - {l.LogLevel} - {l.Source} - {l.Message}")),
             new("Search system logs", SearchSystemLogAsync),
             new("Add system log", AddSystemLogAsync),
-            new("View system log details", () => ViewEntityAsync("View System Log", () => _systemLogService.ListAsync(), l => $"{l.LogLevel} - {l.Source} - {l.Message}", "system log", l => { System.Console.WriteLine($"Log level: {l.LogLevel}"); System.Console.WriteLine($"Source: {l.Source}"); System.Console.WriteLine($"Message: {l.Message}"); System.Console.WriteLine($"Logged at: {l.LoggedAt:yyyy-MM-dd HH:mm}"); })),
+            new("View system log details", () => ViewEntityAsync("View System Log", () => _systemLogService.ListAsync(), l => $"{l.LoggedAt:yyyy-MM-dd HH:mm} - {l.LogLevel} - {l.Source} - {l.Message}", "system log", l => { System.Console.WriteLine($"Log level: {l.LogLevel}"); System.Console.WriteLine($"Source: {l.Source}"); System.Console.WriteLine($"Message: {l.Message}"); System.Console.WriteLine($"Logged at: {l.LoggedAt:yyyy-MM-dd HH:mm}"); })),
             new("Edit system log", EditSystemLogAsync),
-            new("Delete system log", () => DeleteEntityAsync("Delete System Log", () => _systemLogService.ListAsync(), l => $"{l.LogLevel} - {l.Source} - {l.Message}", "system log", id => _systemLogService.DeleteAsync(id), "SystemLog")),
+            new("Delete system log", () => DeleteEntityAsync("Delete System Log", () => _systemLogService.ListAsync(), l => $"{l.LoggedAt:yyyy-MM-dd HH:mm} - {l.LogLevel} - {l.Source} - {l.Message}", "system log", id => _systemLogService.DeleteAsync(id), "SystemLog")),
             new("Restore system log", () => RestoreEntityAsync("Restore System Log", id => _systemLogService.RestoreAsync(id), "SystemLog")),
             new("Write log entry", WriteLogEntryAsync),
             new("Record performance metric", RecordPerformanceMetricAsync),
@@ -582,7 +589,7 @@ public sealed class AdminMenu : SectionMenuBase
             LoggedAt = DateTime.UtcNow
         };
         Result<SystemLog> result = await _systemLogService.CreateAsync(log);
-        PrintResult(result, "System log added.");
+        PrintResult(result, "System log added.", l => $"Log level: {l.LogLevel} - Source: {l.Source} - Message: {l.Message} - Logged at: {l.LoggedAt:yyyy-MM-dd HH:mm}");
         return true;
     }
 
@@ -590,7 +597,7 @@ public sealed class AdminMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Edit System Log");
         IReadOnlyList<SystemLog> logs = await _systemLogService.ListAsync();
-        SystemLog? selected = MenuHelper.PickPaged(logs, l => $"{l.LogLevel} - {l.Source} - {l.Message}", "system log");
+        SystemLog? selected = MenuHelper.PickPaged(logs, l => $"{l.LoggedAt:yyyy-MM-dd HH:mm} - {l.LogLevel} - {l.Source} - {l.Message}", "system log");
         if (selected is null)
         {
             return true;
@@ -609,7 +616,7 @@ public sealed class AdminMenu : SectionMenuBase
         }
 
         Result<SystemLog> result = await _systemLogService.UpdateAsync(selected);
-        PrintResult(result, "System log updated.");
+        PrintResult(result, "System log updated.", l => $"Log level: {l.LogLevel} - Source: {l.Source} - Message: {l.Message} - Logged at: {l.LoggedAt:yyyy-MM-dd HH:mm}");
         return true;
     }
 
@@ -620,7 +627,7 @@ public sealed class AdminMenu : SectionMenuBase
         string source = MenuHelper.ReadRequiredText("Source");
         string message = MenuHelper.ReadRequiredText("Message");
         Result<SystemLog> result = await _systemLogService.LogAsync(level, source, message);
-        PrintResult(result, "Log entry written.");
+        PrintResult(result, "Log entry written.", l => $"Log level: {l.LogLevel} - Source: {l.Source} - Message: {l.Message} - Logged at: {l.LoggedAt:yyyy-MM-dd HH:mm}");
         return true;
     }
 
@@ -635,7 +642,7 @@ public sealed class AdminMenu : SectionMenuBase
             System.Console.WriteLine($"Was slow: {(result.Value.WasSlow ? "Yes" : "No")}");
         }
 
-        PrintResult(result, "Performance metric recorded.");
+        PrintResult(result, $"Performance metric recorded for {operationName} in {durationMs} ms.");
         return true;
     }
 

@@ -43,7 +43,7 @@ public sealed class TransactionsMenu : SectionMenuBase
     {
         return new Menu("Transactions", "Main > Transactions", new List<MenuItem>
         {
-            new("List transactions (paged)", () => ShowListAsync("Transactions", () => _transactionService.ListAsync(), t => $"{t.TransactionDate:yyyy-MM-dd HH:mm} - {t.TransactionType} - {t.Amount.Amount:0.00} - {t.Reference}")),
+            new("List transactions (paged)", () => ShowListAsync("Transactions", () => _transactionService.ListAsync(), t => $"{t.TransactionDate:yyyy-MM-dd HH:mm} - {t.TransactionType} - {t.Amount.Amount:0.00} - balance after {t.BalanceAfter.Amount:0.00} - {t.Reference}")),
             new("List transactions by account", ListTransactionsByAccountAsync),
             new("Deposit", DepositAsync),
             new("Withdraw", WithdrawAsync),
@@ -83,7 +83,7 @@ public sealed class TransactionsMenu : SectionMenuBase
         decimal amount = MenuHelper.ReadDecimal("Amount");
         string description = MenuHelper.ReadRequiredText("Description");
         Result<Transaction> result = await _transactionService.DepositAsync(account.Id, amount, description);
-        if (PrintResult(result, $"Deposit completed. New balance: {result.Value?.BalanceAfter.Amount:0.00}."))
+        if (PrintResult(result, $"Deposit completed. New balance: {result.Value?.BalanceAfter.Amount:0.00}.", t => $"Reference: {t.Reference} - Amount: {t.Amount.Amount:0.00} {t.Amount.Currency} - Date: {t.TransactionDate:yyyy-MM-dd HH:mm}"))
         {
             await LogAuditAsync("Transaction", result.Value!.Id, "Created", $"Deposit {amount:0.00} to account {account.AccountNumber}.");
         }
@@ -103,7 +103,7 @@ public sealed class TransactionsMenu : SectionMenuBase
         decimal amount = MenuHelper.ReadDecimal("Amount");
         string description = MenuHelper.ReadRequiredText("Description");
         Result<Transaction> result = await _transactionService.WithdrawAsync(account.Id, amount, description);
-        if (PrintResult(result, $"Withdrawal completed. New balance: {result.Value?.BalanceAfter.Amount:0.00}."))
+        if (PrintResult(result, $"Withdrawal completed. New balance: {result.Value?.BalanceAfter.Amount:0.00}.", t => $"Reference: {t.Reference} - Amount: {t.Amount.Amount:0.00} {t.Amount.Currency} - Date: {t.TransactionDate:yyyy-MM-dd HH:mm}"))
         {
             await LogAuditAsync("Transaction", result.Value!.Id, "Created", $"Withdrawal {amount:0.00} from account {account.AccountNumber}.");
         }
@@ -117,7 +117,7 @@ public sealed class TransactionsMenu : SectionMenuBase
         {
             new("List transfers (paged)", () => ShowListAsync("Transfers", () => _transferService.ListAsync(), t => $"{t.Reference} - {t.Amount.Amount:0.00} - {t.Status} - {t.TransferDate:yyyy-MM-dd HH:mm}")),
             new("Make transfer", MakeTransferAsync),
-            new("View transfer details", () => ViewEntityAsync("View Transfer", () => _transferService.ListAsync(), t => $"{t.Reference} - {t.Amount.Amount:0.00}", "transfer", t => { System.Console.WriteLine($"Reference: {t.Reference}"); System.Console.WriteLine($"Amount: {t.Amount.Amount:0.00}"); System.Console.WriteLine($"Status: {t.Status}"); System.Console.WriteLine($"Transfer date: {t.TransferDate:yyyy-MM-dd HH:mm}"); }))
+            new("View transfer details", () => ViewEntityAsync("View Transfer", () => _transferService.ListAsync(), t => $"{t.Reference} - {t.Amount.Amount:0.00} - {t.Status} - {t.TransferDate:yyyy-MM-dd HH:mm}", "transfer", t => { System.Console.WriteLine($"Reference: {t.Reference}"); System.Console.WriteLine($"Amount: {t.Amount.Amount:0.00}"); System.Console.WriteLine($"Status: {t.Status}"); System.Console.WriteLine($"Transfer date: {t.TransferDate:yyyy-MM-dd HH:mm}"); }))
         });
     }
 
@@ -141,7 +141,7 @@ public sealed class TransactionsMenu : SectionMenuBase
         decimal amount = MenuHelper.ReadDecimal("Amount");
         string reference = MenuHelper.ReadRequiredText("Reference");
         Result<Transfer> result = await _transferService.TransferAsync(fromAccount.Id, toAccount.Id, amount, reference);
-        if (PrintResult(result, "Transfer completed."))
+        if (PrintResult(result, "Transfer completed.", t => $"Reference: {t.Reference} - Amount: {t.Amount.Amount:0.00} {t.Amount.Currency} - From: {fromAccount.AccountNumber} - To: {toAccount.AccountNumber} - Status: {t.Status} - Date: {t.TransferDate:yyyy-MM-dd HH:mm}"))
         {
             await LogAuditAsync("Transfer", result.Value!.Id, "Created", $"Transfer {amount:0.00} from {fromAccount.AccountNumber} to {toAccount.AccountNumber}.");
         }
@@ -156,8 +156,8 @@ public sealed class TransactionsMenu : SectionMenuBase
             new("List fees (paged)", () => ShowListAsync("Fees", () => _feeService.ListAsync(), f => $"{f.FeeType} - {f.Amount:0.00} - {f.FeeDate:yyyy-MM-dd} - {f.Description}")),
             new("List fees by account", ListFeesByAccountAsync),
             new("Add fee", AddFeeAsync),
-            new("View fee details", () => ViewEntityAsync("View Fee", () => _feeService.ListAsync(), f => $"{f.FeeType} - {f.Amount:0.00}", "fee", f => { System.Console.WriteLine($"Type: {f.FeeType}"); System.Console.WriteLine($"Amount: {f.Amount:0.00}"); System.Console.WriteLine($"Fee date: {f.FeeDate:yyyy-MM-dd}"); System.Console.WriteLine($"Description: {f.Description}"); })),
-            new("Delete fee", () => DeleteEntityAsync("Delete Fee", () => _feeService.ListAsync(), f => $"{f.FeeType} - {f.Amount:0.00}", "fee", id => _feeService.DeleteAsync(id), "Fee")),
+            new("View fee details", () => ViewEntityAsync("View Fee", () => _feeService.ListAsync(), f => $"{f.FeeType} - {f.Amount:0.00} - {f.FeeDate:yyyy-MM-dd} - {f.Description}", "fee", f => { System.Console.WriteLine($"Type: {f.FeeType}"); System.Console.WriteLine($"Amount: {f.Amount:0.00}"); System.Console.WriteLine($"Fee date: {f.FeeDate:yyyy-MM-dd}"); System.Console.WriteLine($"Description: {f.Description}"); })),
+            new("Delete fee", () => DeleteEntityAsync("Delete Fee", () => _feeService.ListAsync(), f => $"{f.FeeType} - {f.Amount:0.00} - {f.FeeDate:yyyy-MM-dd} - {f.Description}", "fee", id => _feeService.DeleteAsync(id), "Fee")),
             new("Restore fee", () => RestoreEntityAsync("Restore Fee", id => _feeService.RestoreAsync(id), "Fee"))
         });
     }
@@ -172,7 +172,7 @@ public sealed class TransactionsMenu : SectionMenuBase
         }
 
         IReadOnlyList<Fee> fees = await _feeService.ListByAccountAsync(selected.Id);
-        MenuHelper.BrowsePaged(fees, f => $"{f.FeeType} - {f.Amount:0.00} - {f.FeeDate:yyyy-MM-dd}", "Account fees");
+        MenuHelper.BrowsePaged(fees, f => $"{f.FeeType} - {f.Amount:0.00} - {f.FeeDate:yyyy-MM-dd} - {f.Description}", "Account fees");
         return true;
     }
 
@@ -198,7 +198,7 @@ public sealed class TransactionsMenu : SectionMenuBase
             Description = description
         };
         Result<Fee> result = await _feeService.CreateAsync(fee);
-        PrintResult(result, "Fee added.");
+        PrintResult(result, "Fee added.", f => $"Type: {f.FeeType} - Amount: {f.Amount:0.00} - Date: {f.FeeDate:yyyy-MM-dd} - Description: {f.Description}");
         return true;
     }
 
@@ -223,7 +223,7 @@ public sealed class TransactionsMenu : SectionMenuBase
         }
 
         IReadOnlyList<InterestAccrual> accruals = await _interestService.ListByAccountAsync(selected.Id);
-        MenuHelper.BrowsePaged(accruals, a => $"{a.Period} - rate {a.Rate:0.00} - {a.Amount:0.00}", "Account interest accruals");
+        MenuHelper.BrowsePaged(accruals, a => $"{a.Period} - rate {a.Rate:0.00} - {a.Amount:0.00} - posted {a.PostedAt:yyyy-MM-dd}", "Account interest accruals");
         return true;
     }
 
@@ -232,7 +232,16 @@ public sealed class TransactionsMenu : SectionMenuBase
         ConsoleHelper.PrintHeader("Accrue Monthly Interest");
         string period = MenuHelper.ReadRequiredText("Period (YYYY-MM)");
         int count = await _interestService.AccrueMonthlyAsync(period);
-        ConsoleHelper.PrintSuccess($"{count} interest accruals created for period {period}.");
+        decimal total = await _interestService.TotalInterestAsync(period);
+        if (count == 0)
+        {
+            ConsoleHelper.PrintSuccess($"No interest accruals created for period {period} (no eligible savings accounts or already accrued). Total interest for {period}: {total:0.00}.");
+        }
+        else
+        {
+            ConsoleHelper.PrintSuccess($"{count} interest accruals created for period {period}.");
+            ConsoleHelper.PrintDetails($"Total interest for {period}: {total:0.00}.");
+        }
         return true;
     }
 
@@ -252,11 +261,11 @@ public sealed class TransactionsMenu : SectionMenuBase
         {
             new("List exchange rates (paged)", () => ShowListAsync("Exchange Rates", () => _exchangeService.ListAsync(), r => $"{r.CurrencyFrom} -> {r.CurrencyTo} : {r.Rate:0.000000} - {r.EffectiveDate:yyyy-MM-dd}")),
             new("Add exchange rate", AddExchangeRateAsync),
-            new("View exchange rate details", () => ViewEntityAsync("View Exchange Rate", () => _exchangeService.ListAsync(), r => $"{r.CurrencyFrom} -> {r.CurrencyTo} : {r.Rate:0.000000}", "exchange rate", r => { System.Console.WriteLine($"From: {r.CurrencyFrom}"); System.Console.WriteLine($"To: {r.CurrencyTo}"); System.Console.WriteLine($"Rate: {r.Rate:0.000000}"); System.Console.WriteLine($"Effective date: {r.EffectiveDate:yyyy-MM-dd}"); })),
+            new("View exchange rate details", () => ViewEntityAsync("View Exchange Rate", () => _exchangeService.ListAsync(), r => $"{r.CurrencyFrom} -> {r.CurrencyTo} : {r.Rate:0.000000} - {r.EffectiveDate:yyyy-MM-dd}", "exchange rate", r => { System.Console.WriteLine($"From: {r.CurrencyFrom}"); System.Console.WriteLine($"To: {r.CurrencyTo}"); System.Console.WriteLine($"Rate: {r.Rate:0.000000}"); System.Console.WriteLine($"Effective date: {r.EffectiveDate:yyyy-MM-dd}"); })),
             new("Edit exchange rate", EditExchangeRateAsync),
             new("Get exchange rate", GetExchangeRateAsync),
             new("Convert amount", ConvertAmountAsync),
-            new("Delete exchange rate", () => DeleteEntityAsync("Delete Exchange Rate", () => _exchangeService.ListAsync(), r => $"{r.CurrencyFrom} -> {r.CurrencyTo}", "exchange rate", id => _exchangeService.DeleteAsync(id), "ExchangeRate")),
+            new("Delete exchange rate", () => DeleteEntityAsync("Delete Exchange Rate", () => _exchangeService.ListAsync(), r => $"{r.CurrencyFrom} -> {r.CurrencyTo} : {r.Rate:0.000000} - {r.EffectiveDate:yyyy-MM-dd}", "exchange rate", id => _exchangeService.DeleteAsync(id), "ExchangeRate")),
             new("Restore exchange rate", () => RestoreEntityAsync("Restore Exchange Rate", id => _exchangeService.RestoreAsync(id), "ExchangeRate"))
         });
     }
@@ -276,7 +285,7 @@ public sealed class TransactionsMenu : SectionMenuBase
             EffectiveDate = effectiveDate
         };
         Result<ExchangeRate> result = await _exchangeService.CreateAsync(exchangeRate);
-        PrintResult(result, "Exchange rate added.");
+        PrintResult(result, "Exchange rate added.", r => $"Pair: {r.CurrencyFrom} -> {r.CurrencyTo} - Rate: {r.Rate:0.000000} - Effective date: {r.EffectiveDate:yyyy-MM-dd}");
         return true;
     }
 
@@ -284,7 +293,7 @@ public sealed class TransactionsMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Edit Exchange Rate");
         IReadOnlyList<ExchangeRate> rates = await _exchangeService.ListAsync();
-        ExchangeRate? selected = MenuHelper.PickPaged(rates, r => $"{r.CurrencyFrom} -> {r.CurrencyTo} : {r.Rate:0.000000}", "exchange rate");
+        ExchangeRate? selected = MenuHelper.PickPaged(rates, r => $"{r.CurrencyFrom} -> {r.CurrencyTo} : {r.Rate:0.000000} - {r.EffectiveDate:yyyy-MM-dd}", "exchange rate");
         if (selected is null)
         {
             return true;
@@ -293,7 +302,7 @@ public sealed class TransactionsMenu : SectionMenuBase
         decimal rate = MenuHelper.ReadDecimalOrDefault("Rate", selected.Rate);
         selected.Rate = rate;
         Result<ExchangeRate> result = await _exchangeService.UpdateAsync(selected);
-        PrintResult(result, "Exchange rate updated.");
+        PrintResult(result, "Exchange rate updated.", r => $"Pair: {r.CurrencyFrom} -> {r.CurrencyTo} - Rate: {r.Rate:0.000000} - Effective date: {r.EffectiveDate:yyyy-MM-dd}");
         return true;
     }
 
@@ -345,10 +354,10 @@ public sealed class TransactionsMenu : SectionMenuBase
             new("List FX transactions (paged)", () => ShowListAsync("Foreign Exchange Transactions", () => _foreignExchangeService.ListAsync(), f => $"{f.FromCurrency} -> {f.ToCurrency} : {f.Rate:0.000000} - {f.Amount:0.00} = {f.ConvertedAmount:0.00}")),
             new("Search FX transactions", SearchForeignExchangeAsync),
             new("Add FX transaction", AddForeignExchangeAsync),
-            new("View FX transaction details", () => ViewEntityAsync("View FX Transaction", () => _foreignExchangeService.ListAsync(), f => $"{f.FromCurrency} -> {f.ToCurrency} - {f.Amount:0.00}", "FX transaction", f => { System.Console.WriteLine($"From: {f.FromCurrency}"); System.Console.WriteLine($"To: {f.ToCurrency}"); System.Console.WriteLine($"Rate: {f.Rate:0.000000}"); System.Console.WriteLine($"Amount: {f.Amount:0.00}"); System.Console.WriteLine($"Converted amount: {f.ConvertedAmount:0.00}"); System.Console.WriteLine($"Transaction date: {f.TransactionDate:yyyy-MM-dd HH:mm}"); })),
+            new("View FX transaction details", () => ViewEntityAsync("View FX Transaction", () => _foreignExchangeService.ListAsync(), f => $"{f.FromCurrency} -> {f.ToCurrency} : {f.Rate:0.000000} - {f.Amount:0.00} = {f.ConvertedAmount:0.00}", "FX transaction", f => { System.Console.WriteLine($"From: {f.FromCurrency}"); System.Console.WriteLine($"To: {f.ToCurrency}"); System.Console.WriteLine($"Rate: {f.Rate:0.000000}"); System.Console.WriteLine($"Amount: {f.Amount:0.00}"); System.Console.WriteLine($"Converted amount: {f.ConvertedAmount:0.00}"); System.Console.WriteLine($"Transaction date: {f.TransactionDate:yyyy-MM-dd HH:mm}"); })),
             new("Edit FX transaction", EditForeignExchangeAsync),
             new("Get latest exchange rate", GetLatestFxRateAsync),
-            new("Delete FX transaction", () => DeleteEntityAsync("Delete FX Transaction", () => _foreignExchangeService.ListAsync(), f => $"{f.FromCurrency} -> {f.ToCurrency} - {f.Amount:0.00}", "FX transaction", id => _foreignExchangeService.DeleteAsync(id), "ForeignExchangeTransaction")),
+            new("Delete FX transaction", () => DeleteEntityAsync("Delete FX Transaction", () => _foreignExchangeService.ListAsync(), f => $"{f.FromCurrency} -> {f.ToCurrency} : {f.Rate:0.000000} - {f.Amount:0.00} = {f.ConvertedAmount:0.00}", "FX transaction", id => _foreignExchangeService.DeleteAsync(id), "ForeignExchangeTransaction")),
             new("Restore FX transaction", () => RestoreEntityAsync("Restore FX Transaction", id => _foreignExchangeService.RestoreAsync(id), "ForeignExchangeTransaction"))
         });
     }
@@ -358,7 +367,7 @@ public sealed class TransactionsMenu : SectionMenuBase
         ConsoleHelper.PrintHeader("Search FX Transactions");
         string term = MenuHelper.ReadRequiredText("Search term");
         IReadOnlyList<ForeignExchangeTransaction> fxTransactions = await _foreignExchangeService.SearchAsync(term);
-        MenuHelper.BrowsePaged(fxTransactions, f => $"{f.FromCurrency} -> {f.ToCurrency} : {f.Rate:0.000000} - {f.Amount:0.00}", "Search results");
+        MenuHelper.BrowsePaged(fxTransactions, f => $"{f.FromCurrency} -> {f.ToCurrency} : {f.Rate:0.000000} - {f.Amount:0.00} = {f.ConvertedAmount:0.00}", "Search results");
         return true;
     }
 
@@ -385,7 +394,7 @@ public sealed class TransactionsMenu : SectionMenuBase
             TransactionDate = DateTime.UtcNow
         };
         Result<ForeignExchangeTransaction> result = await _foreignExchangeService.CreateAsync(fxTransaction);
-        PrintResult(result, "FX transaction added.");
+        PrintResult(result, "FX transaction added.", f => $"Pair: {f.FromCurrency} -> {f.ToCurrency} - Rate: {f.Rate:0.000000} - Amount: {f.Amount:0.00} - Converted amount: {f.ConvertedAmount:0.00} - Date: {f.TransactionDate:yyyy-MM-dd HH:mm}");
         return true;
     }
 
@@ -393,7 +402,7 @@ public sealed class TransactionsMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Edit FX Transaction");
         IReadOnlyList<ForeignExchangeTransaction> fxTransactions = await _foreignExchangeService.ListAsync();
-        ForeignExchangeTransaction? selected = MenuHelper.PickPaged(fxTransactions, f => $"{f.FromCurrency} -> {f.ToCurrency} - {f.Amount:0.00}", "FX transaction");
+        ForeignExchangeTransaction? selected = MenuHelper.PickPaged(fxTransactions, f => $"{f.FromCurrency} -> {f.ToCurrency} : {f.Rate:0.000000} - {f.Amount:0.00} = {f.ConvertedAmount:0.00}", "FX transaction");
         if (selected is null)
         {
             return true;
@@ -404,7 +413,7 @@ public sealed class TransactionsMenu : SectionMenuBase
         decimal amount = MenuHelper.ReadDecimalOrDefault("Amount", selected.Amount);
         selected.Amount = amount;
         Result<ForeignExchangeTransaction> result = await _foreignExchangeService.UpdateAsync(selected);
-        PrintResult(result, "FX transaction updated.");
+        PrintResult(result, "FX transaction updated.", f => $"Pair: {f.FromCurrency} -> {f.ToCurrency} - Rate: {f.Rate:0.000000} - Amount: {f.Amount:0.00} - Converted amount: {f.ConvertedAmount:0.00} - Date: {f.TransactionDate:yyyy-MM-dd HH:mm}");
         return true;
     }
 
@@ -431,12 +440,12 @@ public sealed class TransactionsMenu : SectionMenuBase
     {
         return new Menu("Conditional Scheduled Payments", "Main > Transactions > Conditional Scheduled Payments", new List<MenuItem>
         {
-            new("List conditional scheduled payments (paged)", () => ShowListAsync("Conditional Scheduled Payments", () => _conditionalPaymentService.ListAsync(), p => $"{p.PayeeName} - {p.Amount:0.00} - {p.ConditionType} - next {p.NextRunDate:yyyy-MM-dd} - {p.Status}")),
+            new("List conditional scheduled payments (paged)", () => ShowListAsync("Conditional Scheduled Payments", () => _conditionalPaymentService.ListAsync(), p => $"{p.PayeeName} - {p.Amount:0.00} - {p.ConditionType} {p.ConditionValue:0.00} - next {p.NextRunDate:yyyy-MM-dd} - {p.Status}")),
             new("Search conditional scheduled payments", SearchConditionalPaymentAsync),
             new("Add conditional scheduled payment", AddConditionalPaymentAsync),
-            new("View conditional scheduled payment details", () => ViewEntityAsync("View Conditional Scheduled Payment", () => _conditionalPaymentService.ListAsync(), p => $"{p.PayeeName} - {p.Amount:0.00}", "conditional payment", PrintConditionalPaymentDetails)),
+            new("View conditional scheduled payment details", () => ViewEntityAsync("View Conditional Scheduled Payment", () => _conditionalPaymentService.ListAsync(), p => $"{p.PayeeName} - {p.Amount:0.00} - {p.ConditionType} {p.ConditionValue:0.00} - next {p.NextRunDate:yyyy-MM-dd} - {p.Status}", "conditional payment", PrintConditionalPaymentDetails)),
             new("Edit conditional scheduled payment", EditConditionalPaymentAsync),
-            new("Delete conditional scheduled payment", () => DeleteEntityAsync("Delete Conditional Scheduled Payment", () => _conditionalPaymentService.ListAsync(), p => $"{p.PayeeName} - {p.Amount:0.00}", "conditional payment", id => _conditionalPaymentService.DeleteAsync(id), "ConditionalScheduledPayment")),
+            new("Delete conditional scheduled payment", () => DeleteEntityAsync("Delete Conditional Scheduled Payment", () => _conditionalPaymentService.ListAsync(), p => $"{p.PayeeName} - {p.Amount:0.00} - {p.ConditionType} {p.ConditionValue:0.00} - next {p.NextRunDate:yyyy-MM-dd} - {p.Status}", "conditional payment", id => _conditionalPaymentService.DeleteAsync(id), "ConditionalScheduledPayment")),
             new("Restore conditional scheduled payment", () => RestoreEntityAsync("Restore Conditional Scheduled Payment", id => _conditionalPaymentService.RestoreAsync(id), "ConditionalScheduledPayment")),
             new("Execute due conditional payments", ExecuteConditionalPaymentsAsync)
         });
@@ -460,7 +469,7 @@ public sealed class TransactionsMenu : SectionMenuBase
         string term = MenuHelper.ReadRequiredText("Search term");
         IReadOnlyList<ConditionalScheduledPayment> payments = await _conditionalPaymentService.ListAsync();
         IReadOnlyList<ConditionalScheduledPayment> matched = payments.Where(p => p.PayeeName.Contains(term, StringComparison.OrdinalIgnoreCase)).ToList();
-        MenuHelper.BrowsePaged(matched, p => $"{p.PayeeName} - {p.Amount:0.00} - {p.Status}", "Search results");
+        MenuHelper.BrowsePaged(matched, p => $"{p.PayeeName} - {p.Amount:0.00} - {p.ConditionType} {p.ConditionValue:0.00} - next {p.NextRunDate:yyyy-MM-dd} - {p.Status}", "Search results");
         return true;
     }
 
@@ -488,7 +497,7 @@ public sealed class TransactionsMenu : SectionMenuBase
             NextRunDate = nextRunDate
         };
         Result<ConditionalScheduledPayment> result = await _conditionalPaymentService.CreateAsync(payment);
-        PrintResult(result, "Conditional scheduled payment added.");
+        PrintResult(result, "Conditional scheduled payment added.", p => $"Payee: {p.PayeeName} - Amount: {p.Amount:0.00} - Condition: {p.ConditionType} {p.ConditionValue:0.00} - Next run: {p.NextRunDate:yyyy-MM-dd} - Status: {p.Status}");
         return true;
     }
 
@@ -496,7 +505,7 @@ public sealed class TransactionsMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Edit Conditional Scheduled Payment");
         IReadOnlyList<ConditionalScheduledPayment> payments = await _conditionalPaymentService.ListAsync();
-        ConditionalScheduledPayment? selected = MenuHelper.PickPaged(payments, p => $"{p.PayeeName} - {p.Amount:0.00}", "conditional payment");
+        ConditionalScheduledPayment? selected = MenuHelper.PickPaged(payments, p => $"{p.PayeeName} - {p.Amount:0.00} - {p.ConditionType} {p.ConditionValue:0.00} - next {p.NextRunDate:yyyy-MM-dd} - {p.Status}", "conditional payment");
         if (selected is null)
         {
             return true;
@@ -512,15 +521,36 @@ public sealed class TransactionsMenu : SectionMenuBase
         selected.ConditionValue = MenuHelper.ReadDecimalOrDefault("Condition value", selected.ConditionValue);
         selected.NextRunDate = MenuHelper.ReadDate("Next run date");
         Result<ConditionalScheduledPayment> result = await _conditionalPaymentService.UpdateAsync(selected);
-        PrintResult(result, "Conditional scheduled payment updated.");
+        PrintResult(result, "Conditional scheduled payment updated.", p => $"Payee: {p.PayeeName} - Amount: {p.Amount:0.00} - Condition: {p.ConditionType} {p.ConditionValue:0.00} - Next run: {p.NextRunDate:yyyy-MM-dd} - Status: {p.Status}");
         return true;
     }
 
     private async Task<bool> ExecuteConditionalPaymentsAsync()
     {
         ConsoleHelper.PrintHeader("Execute Due Conditional Payments");
+        IReadOnlyList<ConditionalScheduledPayment> allPayments = await _conditionalPaymentService.ListAsync();
+        IReadOnlyList<ConditionalScheduledPayment> duePayments = allPayments
+            .Where(p => p.Status == ConditionalPaymentStatus.Active && p.NextRunDate.Date <= DateTime.Today)
+            .ToList();
         int count = await _conditionalPaymentService.ExecuteDueAsync();
-        ConsoleHelper.PrintSuccess($"{count} conditional payments executed.");
+        if (count == 0)
+        {
+            ConsoleHelper.PrintSuccess("No conditional payments executed (none due or no condition met).");
+        }
+        else
+        {
+            ConsoleHelper.PrintSuccess($"{count} conditional payments executed.");
+            IReadOnlyList<ConditionalScheduledPayment> updatedPayments = await _conditionalPaymentService.ListAsync();
+            foreach (ConditionalScheduledPayment payment in updatedPayments)
+            {
+                bool wasDue = duePayments.Any(p => p.Id == payment.Id);
+                bool wasExecuted = payment.LastRunDate?.Date == DateTime.Today && payment.LastRunResult == "Paid";
+                if (wasDue && wasExecuted)
+                {
+                    ConsoleHelper.PrintDetails($"Paid: {payment.PayeeName} - {payment.Amount:0.00}");
+                }
+            }
+        }
         return true;
     }
 

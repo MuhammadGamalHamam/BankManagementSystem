@@ -89,6 +89,10 @@ public sealed class CustomerMenu : SectionMenuBase
         {
             System.Console.WriteLine($"Customer: {customerResult.Value!.FullName}");
         }
+        else
+        {
+            ConsoleHelper.PrintError(customerResult.Error ?? "Operation failed.");
+        }
 
         IReadOnlyList<Account> accounts = await MyAccountsAsync();
         System.Console.WriteLine($"My accounts: {accounts.Count}");
@@ -135,7 +139,7 @@ public sealed class CustomerMenu : SectionMenuBase
         Dictionary<Guid, string> accountNumbers = accounts.ToDictionary(a => a.Id, a => a.AccountNumber.Value);
         IReadOnlyList<Transfer> transfers = await _transferService.ListAsync();
         IReadOnlyList<Transfer> mine = transfers.Where(t => accountIds.Contains(t.FromAccountId) || accountIds.Contains(t.ToAccountId)).ToList();
-        MenuHelper.BrowsePaged(mine, t => $"{accountNumbers.GetValueOrDefault(t.FromAccountId, "?")} -> {accountNumbers.GetValueOrDefault(t.ToAccountId, "?")} - {t.Amount.Amount:0.00} - {t.Status} - {t.TransferDate:yyyy-MM-dd}", "My transfers");
+        MenuHelper.BrowsePaged(mine, t => $"{accountNumbers.GetValueOrDefault(t.FromAccountId, "?")} -> {accountNumbers.GetValueOrDefault(t.ToAccountId, "?")} - {t.Amount.Amount:0.00} - {t.Reference} - {t.Status} - {t.TransferDate:yyyy-MM-dd}", "My transfers");
         return true;
     }
 
@@ -149,14 +153,14 @@ public sealed class CustomerMenu : SectionMenuBase
             return true;
         }
 
-        Account? from = MenuHelper.PickPaged(accounts, a => $"{a.AccountNumber.Value} - {a.Balance.Amount:0.00} {a.Currency}", "source account");
+        Account? from = MenuHelper.PickPaged(accounts, a => $"{a.AccountNumber.Value} - {a.AccountType} - {a.Balance.Amount:0.00} {a.Currency} - {a.Status}", "source account");
         if (from is null)
         {
             return true;
         }
 
         IReadOnlyList<Account> destinations = accounts.Where(a => a.Id != from.Id).ToList();
-        Account? to = MenuHelper.PickPaged(destinations, a => $"{a.AccountNumber.Value} - {a.Balance.Amount:0.00} {a.Currency}", "destination account");
+        Account? to = MenuHelper.PickPaged(destinations, a => $"{a.AccountNumber.Value} - {a.AccountType} - {a.Balance.Amount:0.00} {a.Currency} - {a.Status}", "destination account");
         if (to is null)
         {
             return true;
@@ -165,7 +169,7 @@ public sealed class CustomerMenu : SectionMenuBase
         decimal amount = MenuHelper.ReadDecimal("Amount");
         string reference = MenuHelper.ReadRequiredText("Reference");
         Result<Transfer> result = await _transferService.TransferAsync(from.Id, to.Id, amount, reference);
-        PrintResult(result, "Transfer completed.");
+        PrintResult(result, "Transfer completed.", t => $"Amount: {t.Amount.Amount:0.00} {from.Currency} - From: {from.AccountNumber.Value} - To: {to.AccountNumber.Value} - Reference: {t.Reference} - Status: {t.Status}");
         return true;
     }
 
@@ -174,9 +178,10 @@ public sealed class CustomerMenu : SectionMenuBase
         ConsoleHelper.PrintHeader("My Statements");
         IReadOnlyList<Account> accounts = await MyAccountsAsync();
         HashSet<Guid> accountIds = accounts.Select(a => a.Id).ToHashSet();
+        Dictionary<Guid, string> accountNumbers = accounts.ToDictionary(a => a.Id, a => a.AccountNumber.Value);
         IReadOnlyList<AccountStatement> statements = await _accountStatementService.ListAsync();
         IReadOnlyList<AccountStatement> mine = statements.Where(s => accountIds.Contains(s.AccountId)).ToList();
-        MenuHelper.BrowsePaged(mine, s => $"{s.StatementMonth:yyyy-MM} - credits {s.TotalCredits:0.00} - debits {s.TotalDebits:0.00} - {s.Status}", "My statements");
+        MenuHelper.BrowsePaged(mine, s => $"{accountNumbers.GetValueOrDefault(s.AccountId, "?")} - {s.StatementMonth:yyyy-MM} - credits {s.TotalCredits:0.00} - debits {s.TotalDebits:0.00} - {s.Status}", "My statements");
         return true;
     }
 
@@ -220,7 +225,7 @@ public sealed class CustomerMenu : SectionMenuBase
             Status = SupportTicketStatus.Open
         };
         Result<SupportTicket> result = await _supportTicketService.OpenAsync(ticket);
-        PrintResult(result, "Support ticket opened.");
+        PrintResult(result, "Support ticket opened.", t => $"Subject: {t.Subject} - Category: {t.Category} - Priority: {t.Priority} - Status: {t.Status}");
         return true;
     }
 
@@ -228,7 +233,7 @@ public sealed class CustomerMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Reply to Support Ticket");
         IReadOnlyList<SupportTicket> tickets = await MyTicketsAsync();
-        SupportTicket? selected = MenuHelper.PickPaged(tickets, t => $"{t.Subject} - {t.Status}", "support ticket");
+        SupportTicket? selected = MenuHelper.PickPaged(tickets, t => $"{t.Subject} - {t.Category} - {t.Priority} - {t.Status}", "support ticket");
         if (selected is null)
         {
             return true;
@@ -238,7 +243,7 @@ public sealed class CustomerMenu : SectionMenuBase
         Result<Customer> customerResult = await _customerService.GetAsync(CurrentUser.CustomerId!.Value);
         string sender = customerResult.IsSuccess ? customerResult.Value!.FullName : CurrentUser.FullName;
         Result<SupportTicketMessage> result = await _supportTicketService.ReplyAsync(selected.Id, sender, text, false);
-        PrintResult(result, "Reply sent.");
+        PrintResult(result, "Reply sent.", m => $"Ticket: {selected.Subject} - Reply sent by {m.SenderName} at {m.SentAt:yyyy-MM-dd HH:mm}");
         return true;
     }
 
@@ -246,14 +251,14 @@ public sealed class CustomerMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Close Support Ticket");
         IReadOnlyList<SupportTicket> tickets = await MyTicketsAsync();
-        SupportTicket? selected = MenuHelper.PickPaged(tickets, t => $"{t.Subject} - {t.Status}", "support ticket");
+        SupportTicket? selected = MenuHelper.PickPaged(tickets, t => $"{t.Subject} - {t.Category} - {t.Priority} - {t.Status}", "support ticket");
         if (selected is null)
         {
             return true;
         }
 
         Result<SupportTicket> result = await _supportTicketService.CloseAsync(selected.Id);
-        PrintResult(result, "Support ticket closed.");
+        PrintResult(result, "Support ticket closed.", t => $"Subject: {t.Subject} - Category: {t.Category} - Priority: {t.Priority} - Status: {t.Status}");
         return true;
     }
 
@@ -291,7 +296,7 @@ public sealed class CustomerMenu : SectionMenuBase
         }
 
         Result result = await _smartAlertService.MarkReadAsync(selected.Id);
-        PrintResult(result, "Smart alert marked as read.");
+        PrintResult(result, "Smart alert marked as read.", $"Alert type: {selected.AlertType} - Message: {selected.Message}");
         return true;
     }
 }

@@ -65,10 +65,10 @@ public sealed class DigitalPaymentsMenu : SectionMenuBase
             new("List instant payments (paged)", () => ShowListAsync("Instant Payments", () => _instantPaymentService.ListAsync(), p => $"{p.Reference} - {p.Amount:0.00} - fee {p.Fee:0.00} - {p.Status} - {p.PaymentDate:yyyy-MM-dd}")),
             new("Search instant payments", SearchInstantPaymentAsync),
             new("Add instant payment", AddInstantPaymentAsync),
-            new("View instant payment details", () => ViewEntityAsync("View Instant Payment", () => _instantPaymentService.ListAsync(), p => $"{p.Reference} - {p.Amount:0.00}", "instant payment", p => { System.Console.WriteLine($"Reference: {p.Reference}"); System.Console.WriteLine($"Amount: {p.Amount:0.00}"); System.Console.WriteLine($"Fee: {p.Fee:0.00}"); System.Console.WriteLine($"Status: {p.Status}"); System.Console.WriteLine($"Payment date: {p.PaymentDate:yyyy-MM-dd HH:mm}"); })),
+            new("View instant payment details", () => ViewEntityAsync("View Instant Payment", () => _instantPaymentService.ListAsync(), p => $"{p.Reference} - {p.Amount:0.00} - fee {p.Fee:0.00} - {p.Status} - {p.PaymentDate:yyyy-MM-dd}", "instant payment", p => { System.Console.WriteLine($"Reference: {p.Reference}"); System.Console.WriteLine($"Amount: {p.Amount:0.00}"); System.Console.WriteLine($"Fee: {p.Fee:0.00}"); System.Console.WriteLine($"Status: {p.Status}"); System.Console.WriteLine($"Payment date: {p.PaymentDate:yyyy-MM-dd HH:mm}"); })),
             new("Edit instant payment", EditInstantPaymentAsync),
             new("Execute instant payment", ExecuteInstantPaymentAsync),
-            new("Delete instant payment", () => DeleteEntityAsync("Delete Instant Payment", () => _instantPaymentService.ListAsync(), p => $"{p.Reference} - {p.Amount:0.00}", "instant payment", id => _instantPaymentService.DeleteAsync(id), "InstantPayment")),
+            new("Delete instant payment", () => DeleteEntityAsync("Delete Instant Payment", () => _instantPaymentService.ListAsync(), p => $"{p.Reference} - {p.Amount:0.00} - fee {p.Fee:0.00} - {p.Status} - {p.PaymentDate:yyyy-MM-dd}", "instant payment", id => _instantPaymentService.DeleteAsync(id), "InstantPayment")),
             new("Restore instant payment", () => RestoreEntityAsync("Restore Instant Payment", id => _instantPaymentService.RestoreAsync(id), "InstantPayment"))
         });
     }
@@ -78,7 +78,7 @@ public sealed class DigitalPaymentsMenu : SectionMenuBase
         ConsoleHelper.PrintHeader("Search Instant Payments");
         string term = MenuHelper.ReadRequiredText("Search term");
         IReadOnlyList<InstantPayment> payments = await _instantPaymentService.SearchAsync(term);
-        MenuHelper.BrowsePaged(payments, p => $"{p.Reference} - {p.Amount:0.00} - fee {p.Fee:0.00} - {p.Status}", "Search results");
+        MenuHelper.BrowsePaged(payments, p => $"{p.Reference} - {p.Amount:0.00} - fee {p.Fee:0.00} - {p.Status} - {p.PaymentDate:yyyy-MM-dd}", "Search results");
         return true;
     }
 
@@ -114,7 +114,7 @@ public sealed class DigitalPaymentsMenu : SectionMenuBase
             PaymentDate = DateTime.UtcNow
         };
         Result<InstantPayment> result = await _instantPaymentService.CreateAsync(payment);
-        PrintResult(result, "Instant payment added.");
+        PrintResult(result, "Instant payment added.", p => $"Reference: {p.Reference} - Amount: {p.Amount:0.00} - Fee: {p.Fee:0.00} - Status: {p.Status} - Payment date: {p.PaymentDate:yyyy-MM-dd HH:mm}");
         return true;
     }
 
@@ -122,7 +122,7 @@ public sealed class DigitalPaymentsMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Edit Instant Payment");
         IReadOnlyList<InstantPayment> payments = await _instantPaymentService.ListAsync();
-        InstantPayment? selected = MenuHelper.PickPaged(payments, p => $"{p.Reference} - {p.Amount:0.00} - {p.Status}", "instant payment");
+        InstantPayment? selected = MenuHelper.PickPaged(payments, p => $"{p.Reference} - {p.Amount:0.00} - fee {p.Fee:0.00} - {p.Status} - {p.PaymentDate:yyyy-MM-dd}", "instant payment");
         if (selected is null)
         {
             return true;
@@ -137,7 +137,7 @@ public sealed class DigitalPaymentsMenu : SectionMenuBase
         }
 
         Result<InstantPayment> result = await _instantPaymentService.UpdateAsync(selected);
-        PrintResult(result, "Instant payment updated.");
+        PrintResult(result, "Instant payment updated.", p => $"Reference: {p.Reference} - Amount: {p.Amount:0.00} - Fee: {p.Fee:0.00} - Status: {p.Status} - Payment date: {p.PaymentDate:yyyy-MM-dd HH:mm}");
         return true;
     }
 
@@ -145,14 +145,14 @@ public sealed class DigitalPaymentsMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Execute Instant Payment");
         IReadOnlyList<InstantPayment> payments = await _instantPaymentService.ListAsync();
-        InstantPayment? selected = MenuHelper.PickPaged(payments, p => $"{p.Reference} - {p.Amount:0.00} - fee {p.Fee:0.00} - {p.Status}", "instant payment");
+        InstantPayment? selected = MenuHelper.PickPaged(payments, p => $"{p.Reference} - {p.Amount:0.00} - fee {p.Fee:0.00} - {p.Status} - {p.PaymentDate:yyyy-MM-dd}", "instant payment");
         if (selected is null)
         {
             return true;
         }
 
         Result<InstantPayment> result = await _instantPaymentService.ExecuteAsync(selected.Id);
-        PrintResult(result, "Instant payment executed.");
+        PrintResult(result, "Instant payment executed.", p => $"Reference: {p.Reference} - Amount: {p.Amount:0.00} - Fee: {p.Fee:0.00} - Status: {p.Status} - Payment date: {p.PaymentDate:yyyy-MM-dd HH:mm}");
         return true;
     }
 
@@ -163,11 +163,11 @@ public sealed class DigitalPaymentsMenu : SectionMenuBase
             new("List payment links (paged)", () => ShowListAsync("Payment Links", () => _paymentLinkService.ListAsync(), l => $"{l.LinkCode} - {l.Title} - {l.Amount:0.00} - {l.Status} - expires {l.ExpiryDate:yyyy-MM-dd}")),
             new("Search payment links", SearchPaymentLinkAsync),
             new("Add payment link", AddPaymentLinkAsync),
-            new("View payment link details", () => ViewEntityAsync("View Payment Link", () => _paymentLinkService.ListAsync(), l => $"{l.LinkCode} - {l.Title}", "payment link", l => { System.Console.WriteLine($"Title: {l.Title}"); System.Console.WriteLine($"Link code: {l.LinkCode}"); System.Console.WriteLine($"Amount: {l.Amount:0.00}"); System.Console.WriteLine($"Status: {l.Status}"); System.Console.WriteLine($"Expiry date: {l.ExpiryDate:yyyy-MM-dd}"); System.Console.WriteLine($"Paid date: {(l.PaidDate is null ? "-" : l.PaidDate.Value.ToString("yyyy-MM-dd HH:mm"))}"); })),
+            new("View payment link details", () => ViewEntityAsync("View Payment Link", () => _paymentLinkService.ListAsync(), l => $"{l.LinkCode} - {l.Title} - {l.Amount:0.00} - {l.Status} - expires {l.ExpiryDate:yyyy-MM-dd}", "payment link", l => { System.Console.WriteLine($"Title: {l.Title}"); System.Console.WriteLine($"Link code: {l.LinkCode}"); System.Console.WriteLine($"Amount: {l.Amount:0.00}"); System.Console.WriteLine($"Status: {l.Status}"); System.Console.WriteLine($"Expiry date: {l.ExpiryDate:yyyy-MM-dd}"); System.Console.WriteLine($"Paid date: {(l.PaidDate is null ? "-" : l.PaidDate.Value.ToString("yyyy-MM-dd HH:mm"))}"); })),
             new("Edit payment link", EditPaymentLinkAsync),
             new("Pay payment link", PayPaymentLinkAsync),
             new("Expire due payment links", ExpireDuePaymentLinksAsync),
-            new("Delete payment link", () => DeleteEntityAsync("Delete Payment Link", () => _paymentLinkService.ListAsync(), l => $"{l.LinkCode} - {l.Title}", "payment link", id => _paymentLinkService.DeleteAsync(id), "PaymentLink")),
+            new("Delete payment link", () => DeleteEntityAsync("Delete Payment Link", () => _paymentLinkService.ListAsync(), l => $"{l.LinkCode} - {l.Title} - {l.Amount:0.00} - {l.Status} - expires {l.ExpiryDate:yyyy-MM-dd}", "payment link", id => _paymentLinkService.DeleteAsync(id), "PaymentLink")),
             new("Restore payment link", () => RestoreEntityAsync("Restore Payment Link", id => _paymentLinkService.RestoreAsync(id), "PaymentLink"))
         });
     }
@@ -177,7 +177,7 @@ public sealed class DigitalPaymentsMenu : SectionMenuBase
         ConsoleHelper.PrintHeader("Search Payment Links");
         string term = MenuHelper.ReadRequiredText("Search term");
         IReadOnlyList<PaymentLink> links = await _paymentLinkService.SearchAsync(term);
-        MenuHelper.BrowsePaged(links, l => $"{l.LinkCode} - {l.Title} - {l.Amount:0.00} - {l.Status}", "Search results");
+        MenuHelper.BrowsePaged(links, l => $"{l.LinkCode} - {l.Title} - {l.Amount:0.00} - {l.Status} - expires {l.ExpiryDate:yyyy-MM-dd}", "Search results");
         return true;
     }
 
@@ -209,7 +209,7 @@ public sealed class DigitalPaymentsMenu : SectionMenuBase
             Status = PaymentLinkStatus.Active
         };
         Result<PaymentLink> result = await _paymentLinkService.CreateAsync(link);
-        PrintResult(result, "Payment link added.");
+        PrintResult(result, "Payment link added.", l => $"Link code: {l.LinkCode} - Title: {l.Title} - Amount: {l.Amount:0.00} - Status: {l.Status} - Expires: {l.ExpiryDate:yyyy-MM-dd}");
         return true;
     }
 
@@ -217,7 +217,7 @@ public sealed class DigitalPaymentsMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Edit Payment Link");
         IReadOnlyList<PaymentLink> links = await _paymentLinkService.ListAsync();
-        PaymentLink? selected = MenuHelper.PickPaged(links, l => $"{l.LinkCode} - {l.Title} - {l.Status}", "payment link");
+        PaymentLink? selected = MenuHelper.PickPaged(links, l => $"{l.LinkCode} - {l.Title} - {l.Amount:0.00} - {l.Status} - expires {l.ExpiryDate:yyyy-MM-dd}", "payment link");
         if (selected is null)
         {
             return true;
@@ -234,7 +234,7 @@ public sealed class DigitalPaymentsMenu : SectionMenuBase
         DateTime expiryDate = MenuHelper.ReadDate("Expiry date");
         selected.ExpiryDate = expiryDate;
         Result<PaymentLink> result = await _paymentLinkService.UpdateAsync(selected);
-        PrintResult(result, "Payment link updated.");
+        PrintResult(result, "Payment link updated.", l => $"Link code: {l.LinkCode} - Title: {l.Title} - Amount: {l.Amount:0.00} - Status: {l.Status} - Expires: {l.ExpiryDate:yyyy-MM-dd}");
         return true;
     }
 
@@ -243,7 +243,7 @@ public sealed class DigitalPaymentsMenu : SectionMenuBase
         ConsoleHelper.PrintHeader("Pay Payment Link");
         string linkCode = MenuHelper.ReadRequiredText("Link code");
         Result<PaymentLink> result = await _paymentLinkService.PayAsync(linkCode);
-        PrintResult(result, "Payment link paid.");
+        PrintResult(result, "Payment link paid.", l => $"Link code: {l.LinkCode} - Title: {l.Title} - Amount: {l.Amount:0.00} - Status: {l.Status} - Paid date: {(l.PaidDate is null ? "-" : l.PaidDate.Value.ToString("yyyy-MM-dd HH:mm"))}");
         return true;
     }
 
@@ -251,7 +251,14 @@ public sealed class DigitalPaymentsMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Expire Due Payment Links");
         int count = await _paymentLinkService.ExpireDueAsync();
-        System.Console.WriteLine($"Expired payment links: {count}");
+        if (count == 0)
+        {
+            ConsoleHelper.PrintSuccess("No payment links were due to expire.");
+        }
+        else
+        {
+            ConsoleHelper.PrintSuccess($"Expired payment links: {count}.");
+        }
         return true;
     }
 
@@ -262,10 +269,10 @@ public sealed class DigitalPaymentsMenu : SectionMenuBase
             new("List merchant mandates (paged)", () => ShowListAsync("Merchant Debit Mandates", () => _merchantMandateService.ListAsync(), m => $"{m.MerchantName} - max {m.MaxAmount:0.00} - {m.Status} - next {m.NextDebitDate:yyyy-MM-dd}")),
             new("Search merchant mandates", SearchMerchantMandateAsync),
             new("Add merchant mandate", AddMerchantMandateAsync),
-            new("View merchant mandate details", () => ViewEntityAsync("View Merchant Mandate", () => _merchantMandateService.ListAsync(), m => $"{m.MerchantName} - {m.MaxAmount:0.00}", "merchant mandate", m => { System.Console.WriteLine($"Merchant: {m.MerchantName}"); System.Console.WriteLine($"Max amount: {m.MaxAmount:0.00}"); System.Console.WriteLine($"Frequency: {m.Frequency}"); System.Console.WriteLine($"Next debit date: {m.NextDebitDate:yyyy-MM-dd}"); System.Console.WriteLine($"Status: {m.Status}"); })),
+            new("View merchant mandate details", () => ViewEntityAsync("View Merchant Mandate", () => _merchantMandateService.ListAsync(), m => $"{m.MerchantName} - max {m.MaxAmount:0.00} - {m.Status} - next {m.NextDebitDate:yyyy-MM-dd}", "merchant mandate", m => { System.Console.WriteLine($"Merchant: {m.MerchantName}"); System.Console.WriteLine($"Max amount: {m.MaxAmount:0.00}"); System.Console.WriteLine($"Frequency: {m.Frequency}"); System.Console.WriteLine($"Next debit date: {m.NextDebitDate:yyyy-MM-dd}"); System.Console.WriteLine($"Status: {m.Status}"); })),
             new("Edit merchant mandate", EditMerchantMandateAsync),
             new("Execute due mandates", ExecuteDueMandatesAsync),
-            new("Delete merchant mandate", () => DeleteEntityAsync("Delete Merchant Mandate", () => _merchantMandateService.ListAsync(), m => $"{m.MerchantName} - {m.MaxAmount:0.00}", "merchant mandate", id => _merchantMandateService.DeleteAsync(id), "MerchantDebitMandate")),
+            new("Delete merchant mandate", () => DeleteEntityAsync("Delete Merchant Mandate", () => _merchantMandateService.ListAsync(), m => $"{m.MerchantName} - max {m.MaxAmount:0.00} - {m.Status} - next {m.NextDebitDate:yyyy-MM-dd}", "merchant mandate", id => _merchantMandateService.DeleteAsync(id), "MerchantDebitMandate")),
             new("Restore merchant mandate", () => RestoreEntityAsync("Restore Merchant Mandate", id => _merchantMandateService.RestoreAsync(id), "MerchantDebitMandate"))
         });
     }
@@ -275,7 +282,7 @@ public sealed class DigitalPaymentsMenu : SectionMenuBase
         ConsoleHelper.PrintHeader("Search Merchant Mandates");
         string term = MenuHelper.ReadRequiredText("Search term");
         IReadOnlyList<MerchantDebitMandate> mandates = await _merchantMandateService.SearchAsync(term);
-        MenuHelper.BrowsePaged(mandates, m => $"{m.MerchantName} - max {m.MaxAmount:0.00} - {m.Status}", "Search results");
+        MenuHelper.BrowsePaged(mandates, m => $"{m.MerchantName} - max {m.MaxAmount:0.00} - {m.Status} - next {m.NextDebitDate:yyyy-MM-dd}", "Search results");
         return true;
     }
 
@@ -310,7 +317,7 @@ public sealed class DigitalPaymentsMenu : SectionMenuBase
             Status = MerchantMandateStatus.Active
         };
         Result<MerchantDebitMandate> result = await _merchantMandateService.CreateAsync(mandate);
-        PrintResult(result, "Merchant mandate added.");
+        PrintResult(result, "Merchant mandate added.", m => $"Merchant: {m.MerchantName} - Max amount: {m.MaxAmount:0.00} - Frequency: {m.Frequency} - Next debit date: {m.NextDebitDate:yyyy-MM-dd} - Status: {m.Status}");
         return true;
     }
 
@@ -318,7 +325,7 @@ public sealed class DigitalPaymentsMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Edit Merchant Mandate");
         IReadOnlyList<MerchantDebitMandate> mandates = await _merchantMandateService.ListAsync();
-        MerchantDebitMandate? selected = MenuHelper.PickPaged(mandates, m => $"{m.MerchantName} - {m.MaxAmount:0.00} - {m.Status}", "merchant mandate");
+        MerchantDebitMandate? selected = MenuHelper.PickPaged(mandates, m => $"{m.MerchantName} - max {m.MaxAmount:0.00} - {m.Status} - next {m.NextDebitDate:yyyy-MM-dd}", "merchant mandate");
         if (selected is null)
         {
             return true;
@@ -339,7 +346,7 @@ public sealed class DigitalPaymentsMenu : SectionMenuBase
         MerchantMandateStatus status = MenuHelper.ReadEnum<MerchantMandateStatus>("Status");
         selected.Status = status;
         Result<MerchantDebitMandate> result = await _merchantMandateService.UpdateAsync(selected);
-        PrintResult(result, "Merchant mandate updated.");
+        PrintResult(result, "Merchant mandate updated.", m => $"Merchant: {m.MerchantName} - Max amount: {m.MaxAmount:0.00} - Frequency: {m.Frequency} - Next debit date: {m.NextDebitDate:yyyy-MM-dd} - Status: {m.Status}");
         return true;
     }
 
@@ -347,7 +354,14 @@ public sealed class DigitalPaymentsMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Execute Due Mandates");
         int count = await _merchantMandateService.ExecuteDueAsync();
-        System.Console.WriteLine($"Executed mandates: {count}");
+        if (count == 0)
+        {
+            ConsoleHelper.PrintSuccess("No mandates were due to execute.");
+        }
+        else
+        {
+            ConsoleHelper.PrintSuccess($"Executed mandates: {count}.");
+        }
         return true;
     }
 
@@ -358,13 +372,13 @@ public sealed class DigitalPaymentsMenu : SectionMenuBase
             new("List payroll batches (paged)", () => ShowListAsync("Payroll Batches", () => _bulkPayrollService.ListAsync(), b => $"{b.CompanyName} - total {b.TotalAmount:0.00} - {b.EmployeeCount} employees - {b.Status} - pay {b.PayDate:yyyy-MM-dd}")),
             new("Search payroll batches", SearchBulkPayrollBatchAsync),
             new("Add payroll batch", AddBulkPayrollBatchAsync),
-            new("View payroll batch details", () => ViewEntityAsync("View Payroll Batch", () => _bulkPayrollService.ListAsync(), b => $"{b.CompanyName} - {b.TotalAmount:0.00}", "payroll batch", b => { System.Console.WriteLine($"Company: {b.CompanyName}"); System.Console.WriteLine($"Total amount: {b.TotalAmount:0.00}"); System.Console.WriteLine($"Employee count: {b.EmployeeCount}"); System.Console.WriteLine($"Pay date: {b.PayDate:yyyy-MM-dd}"); System.Console.WriteLine($"Status: {b.Status}"); })),
+            new("View payroll batch details", () => ViewEntityAsync("View Payroll Batch", () => _bulkPayrollService.ListAsync(), b => $"{b.CompanyName} - total {b.TotalAmount:0.00} - {b.EmployeeCount} employees - {b.Status} - pay {b.PayDate:yyyy-MM-dd}", "payroll batch", b => { System.Console.WriteLine($"Company: {b.CompanyName}"); System.Console.WriteLine($"Total amount: {b.TotalAmount:0.00}"); System.Console.WriteLine($"Employee count: {b.EmployeeCount}"); System.Console.WriteLine($"Pay date: {b.PayDate:yyyy-MM-dd}"); System.Console.WriteLine($"Status: {b.Status}"); })),
             new("Edit payroll batch", EditBulkPayrollBatchAsync),
             new("Process payroll batch", ProcessBulkPayrollBatchAsync),
             new("View batch items", ViewBulkPayrollItemsAsync),
             new("Add payroll item", AddBulkPayrollItemAsync),
             new("Delete payroll item", DeleteBulkPayrollItemAsync),
-            new("Delete payroll batch", () => DeleteEntityAsync("Delete Payroll Batch", () => _bulkPayrollService.ListAsync(), b => $"{b.CompanyName} - {b.TotalAmount:0.00}", "payroll batch", id => _bulkPayrollService.DeleteAsync(id), "BulkPayrollBatch")),
+            new("Delete payroll batch", () => DeleteEntityAsync("Delete Payroll Batch", () => _bulkPayrollService.ListAsync(), b => $"{b.CompanyName} - total {b.TotalAmount:0.00} - {b.EmployeeCount} employees - {b.Status} - pay {b.PayDate:yyyy-MM-dd}", "payroll batch", id => _bulkPayrollService.DeleteAsync(id), "BulkPayrollBatch")),
             new("Restore payroll batch", () => RestoreEntityAsync("Restore Payroll Batch", id => _bulkPayrollService.RestoreAsync(id), "BulkPayrollBatch"))
         });
     }
@@ -374,7 +388,7 @@ public sealed class DigitalPaymentsMenu : SectionMenuBase
         ConsoleHelper.PrintHeader("Search Payroll Batches");
         string term = MenuHelper.ReadRequiredText("Search term");
         IReadOnlyList<BulkPayrollBatch> batches = await _bulkPayrollService.SearchAsync(term);
-        MenuHelper.BrowsePaged(batches, b => $"{b.CompanyName} - total {b.TotalAmount:0.00} - {b.Status}", "Search results");
+        MenuHelper.BrowsePaged(batches, b => $"{b.CompanyName} - total {b.TotalAmount:0.00} - {b.EmployeeCount} employees - {b.Status} - pay {b.PayDate:yyyy-MM-dd}", "Search results");
         return true;
     }
 
@@ -402,7 +416,7 @@ public sealed class DigitalPaymentsMenu : SectionMenuBase
             Status = BulkPayrollStatus.Pending
         };
         Result<BulkPayrollBatch> result = await _bulkPayrollService.CreateAsync(batch);
-        PrintResult(result, "Payroll batch added.");
+        PrintResult(result, "Payroll batch added.", b => $"Company: {b.CompanyName} - Total amount: {b.TotalAmount:0.00} - Employees: {b.EmployeeCount} - Pay date: {b.PayDate:yyyy-MM-dd} - Status: {b.Status}");
         return true;
     }
 
@@ -410,7 +424,7 @@ public sealed class DigitalPaymentsMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Edit Payroll Batch");
         IReadOnlyList<BulkPayrollBatch> batches = await _bulkPayrollService.ListAsync();
-        BulkPayrollBatch? selected = MenuHelper.PickPaged(batches, b => $"{b.CompanyName} - {b.TotalAmount:0.00} - {b.Status}", "payroll batch");
+        BulkPayrollBatch? selected = MenuHelper.PickPaged(batches, b => $"{b.CompanyName} - total {b.TotalAmount:0.00} - {b.EmployeeCount} employees - {b.Status} - pay {b.PayDate:yyyy-MM-dd}", "payroll batch");
         if (selected is null)
         {
             return true;
@@ -429,7 +443,7 @@ public sealed class DigitalPaymentsMenu : SectionMenuBase
         DateTime payDate = MenuHelper.ReadDate("Pay date");
         selected.PayDate = payDate;
         Result<BulkPayrollBatch> result = await _bulkPayrollService.UpdateAsync(selected);
-        PrintResult(result, "Payroll batch updated.");
+        PrintResult(result, "Payroll batch updated.", b => $"Company: {b.CompanyName} - Total amount: {b.TotalAmount:0.00} - Employees: {b.EmployeeCount} - Pay date: {b.PayDate:yyyy-MM-dd} - Status: {b.Status}");
         return true;
     }
 
@@ -437,14 +451,25 @@ public sealed class DigitalPaymentsMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Process Payroll Batch");
         IReadOnlyList<BulkPayrollBatch> batches = await _bulkPayrollService.ListAsync();
-        BulkPayrollBatch? selected = MenuHelper.PickPaged(batches, b => $"{b.CompanyName} - {b.TotalAmount:0.00} - {b.Status}", "payroll batch");
+        BulkPayrollBatch? selected = MenuHelper.PickPaged(batches, b => $"{b.CompanyName} - total {b.TotalAmount:0.00} - {b.EmployeeCount} employees - {b.Status} - pay {b.PayDate:yyyy-MM-dd}", "payroll batch");
         if (selected is null)
         {
             return true;
         }
 
         Result<BulkPayrollBatch> result = await _bulkPayrollService.ProcessAsync(selected.Id);
-        PrintResult(result, "Payroll batch processed.");
+        int paidCount = 0;
+        int failedCount = 0;
+        decimal totalPaid = 0m;
+        if (result.IsSuccess)
+        {
+            IReadOnlyList<BulkPayrollItem> processedItems = await _bulkPayrollService.ListItemsAsync(selected.Id);
+            paidCount = processedItems.Count(i => i.Status == BulkPayrollItemStatus.Paid);
+            totalPaid = processedItems.Where(i => i.Status == BulkPayrollItemStatus.Paid).Sum(i => i.Amount);
+            failedCount = processedItems.Count(i => i.Status == BulkPayrollItemStatus.Failed);
+        }
+
+        PrintResult(result, "Payroll batch processed.", b => $"Company: {b.CompanyName} - Total amount: {b.TotalAmount:0.00} - Paid items: {paidCount} - Failed items: {failedCount} - Total paid: {totalPaid:0.00} - Status: {b.Status}");
         return true;
     }
 
@@ -452,7 +477,7 @@ public sealed class DigitalPaymentsMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Payroll Batch Items");
         IReadOnlyList<BulkPayrollBatch> batches = await _bulkPayrollService.ListAsync();
-        BulkPayrollBatch? selected = MenuHelper.PickPaged(batches, b => $"{b.CompanyName} - {b.TotalAmount:0.00} - {b.Status}", "payroll batch");
+        BulkPayrollBatch? selected = MenuHelper.PickPaged(batches, b => $"{b.CompanyName} - total {b.TotalAmount:0.00} - {b.EmployeeCount} employees - {b.Status} - pay {b.PayDate:yyyy-MM-dd}", "payroll batch");
         if (selected is null)
         {
             return true;
@@ -467,7 +492,7 @@ public sealed class DigitalPaymentsMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Add Payroll Item");
         IReadOnlyList<BulkPayrollBatch> batches = await _bulkPayrollService.ListAsync();
-        BulkPayrollBatch? batch = MenuHelper.PickPaged(batches, b => $"{b.CompanyName} - {b.TotalAmount:0.00} - {b.Status}", "payroll batch");
+        BulkPayrollBatch? batch = MenuHelper.PickPaged(batches, b => $"{b.CompanyName} - total {b.TotalAmount:0.00} - {b.EmployeeCount} employees - {b.Status} - pay {b.PayDate:yyyy-MM-dd}", "payroll batch");
         if (batch is null)
         {
             return true;
@@ -479,8 +504,9 @@ public sealed class DigitalPaymentsMenu : SectionMenuBase
             return true;
         }
 
-        bool assignEmployee = MenuHelper.Confirm("Assign an employee to this item?");
+        bool assignEmployee = MenuHelper.Confirm("Assign an employee to this item? (Answering no creates the item without an employee)");
         Guid? employeeId = null;
+        string? employeeName = null;
         if (assignEmployee)
         {
             IReadOnlyList<Employee> employees = await _employeeService.ListAsync();
@@ -491,6 +517,7 @@ public sealed class DigitalPaymentsMenu : SectionMenuBase
             }
 
             employeeId = employee.Id;
+            employeeName = employee.FullName;
         }
 
         decimal amount = MenuHelper.ReadDecimal("Amount");
@@ -503,7 +530,7 @@ public sealed class DigitalPaymentsMenu : SectionMenuBase
             Status = BulkPayrollItemStatus.Pending
         };
         Result<BulkPayrollItem> result = await _bulkPayrollService.CreateItemAsync(item);
-        PrintResult(result, "Payroll item added.");
+        PrintResult(result, "Payroll item added.", i => $"Batch: {batch.CompanyName} - Amount: {i.Amount:0.00} - Employee: {employeeName ?? "none"} - Account: {account.AccountNumber.Value} - Status: {i.Status}");
         return true;
     }
 
@@ -511,27 +538,37 @@ public sealed class DigitalPaymentsMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Delete Payroll Item");
         IReadOnlyList<BulkPayrollBatch> batches = await _bulkPayrollService.ListAsync();
-        BulkPayrollBatch? batch = MenuHelper.PickPaged(batches, b => $"{b.CompanyName} - {b.TotalAmount:0.00} - {b.Status}", "payroll batch");
+        BulkPayrollBatch? batch = MenuHelper.PickPaged(batches, b => $"{b.CompanyName} - total {b.TotalAmount:0.00} - {b.EmployeeCount} employees - {b.Status} - pay {b.PayDate:yyyy-MM-dd}", "payroll batch");
         if (batch is null)
         {
             return true;
         }
 
         IReadOnlyList<BulkPayrollItem> items = await _bulkPayrollService.ListItemsAsync(batch.Id);
-        BulkPayrollItem? selected = MenuHelper.PickPaged(items, i => $"{i.Amount:0.00} - {i.Status}", "payroll item");
+        BulkPayrollItem? selected = MenuHelper.PickPaged(items, i => $"{i.Amount:0.00} - {i.Status} - {(i.FailureReason ?? "-")}", "payroll item");
         if (selected is null)
         {
             return true;
         }
 
-        if (!MenuHelper.Confirm($"Delete payroll item {selected.Amount:0.00}?"))
+        string employeeName = "none";
+        if (selected.EmployeeId is not null)
+        {
+            Result<Employee> employeeResult = await _employeeService.GetAsync(selected.EmployeeId.Value);
+            employeeName = employeeResult.IsSuccess && employeeResult.Value is not null ? employeeResult.Value.FullName : "unknown";
+        }
+
+        Result<Account> accountResult = await _accountService.GetAsync(selected.AccountId);
+        string accountNumber = accountResult.IsSuccess && accountResult.Value is not null ? accountResult.Value.AccountNumber.Value : "unknown";
+        string failurePart = string.IsNullOrWhiteSpace(selected.FailureReason) ? string.Empty : $" - Failure reason: {selected.FailureReason}";
+        if (!MenuHelper.Confirm($"Delete payroll item from batch {batch.CompanyName} - Employee: {employeeName} - Account: {accountNumber} - Amount: {selected.Amount:0.00} - Status: {selected.Status}{failurePart}?"))
         {
             System.Console.WriteLine("Cancelled.");
             return true;
         }
 
         Result result = await _bulkPayrollService.DeleteItemAsync(selected.Id);
-        PrintResult(result, "Payroll item deleted.");
+        PrintResult(result, "Payroll item deleted.", $"Batch: {batch.CompanyName} - Amount: {selected.Amount:0.00} - Employee: {employeeName} - Account: {accountNumber} - Status: {selected.Status}{failurePart}");
         return true;
     }
 
@@ -542,12 +579,12 @@ public sealed class DigitalPaymentsMenu : SectionMenuBase
             new("List e-wallets (paged)", () => ShowListAsync("E-Wallets", () => _eWalletService.ListAsync(), w => $"{w.WalletNumber} - balance {w.Balance.Amount:0.00} - limit {w.DailyLimit:0.00} - {w.Status}")),
             new("Search e-wallets", SearchEWalletAsync),
             new("Add e-wallet", AddEWalletAsync),
-            new("View e-wallet details", () => ViewEntityAsync("View E-Wallet", () => _eWalletService.ListAsync(), w => $"{w.WalletNumber} - {w.Balance.Amount:0.00}", "e-wallet", w => { System.Console.WriteLine($"Wallet number: {w.WalletNumber}"); System.Console.WriteLine($"Balance: {w.Balance.Amount:0.00}"); System.Console.WriteLine($"Daily limit: {w.DailyLimit:0.00}"); System.Console.WriteLine($"Status: {w.Status}"); })),
+            new("View e-wallet details", () => ViewEntityAsync("View E-Wallet", () => _eWalletService.ListAsync(), w => $"{w.WalletNumber} - balance {w.Balance.Amount:0.00} - limit {w.DailyLimit:0.00} - {w.Status}", "e-wallet", w => { System.Console.WriteLine($"Wallet number: {w.WalletNumber}"); System.Console.WriteLine($"Balance: {w.Balance.Amount:0.00}"); System.Console.WriteLine($"Daily limit: {w.DailyLimit:0.00}"); System.Console.WriteLine($"Status: {w.Status}"); })),
             new("Edit e-wallet", EditEWalletAsync),
             new("Top up e-wallet", TopUpEWalletAsync),
             new("Pay from e-wallet", PayFromEWalletAsync),
             new("View wallet transactions", ViewEWalletTransactionsAsync),
-            new("Delete e-wallet", () => DeleteEntityAsync("Delete E-Wallet", () => _eWalletService.ListAsync(), w => $"{w.WalletNumber} - {w.Balance.Amount:0.00}", "e-wallet", id => _eWalletService.DeleteAsync(id), "EWallet")),
+            new("Delete e-wallet", () => DeleteEntityAsync("Delete E-Wallet", () => _eWalletService.ListAsync(), w => $"{w.WalletNumber} - balance {w.Balance.Amount:0.00} - limit {w.DailyLimit:0.00} - {w.Status}", "e-wallet", id => _eWalletService.DeleteAsync(id), "EWallet")),
             new("Restore e-wallet", () => RestoreEntityAsync("Restore E-Wallet", id => _eWalletService.RestoreAsync(id), "EWallet"))
         });
     }
@@ -557,7 +594,7 @@ public sealed class DigitalPaymentsMenu : SectionMenuBase
         ConsoleHelper.PrintHeader("Search E-Wallets");
         string term = MenuHelper.ReadRequiredText("Search term");
         IReadOnlyList<EWallet> wallets = await _eWalletService.SearchAsync(term);
-        MenuHelper.BrowsePaged(wallets, w => $"{w.WalletNumber} - balance {w.Balance.Amount:0.00} - {w.Status}", "Search results");
+        MenuHelper.BrowsePaged(wallets, w => $"{w.WalletNumber} - balance {w.Balance.Amount:0.00} - limit {w.DailyLimit:0.00} - {w.Status}", "Search results");
         return true;
     }
 
@@ -580,7 +617,7 @@ public sealed class DigitalPaymentsMenu : SectionMenuBase
         decimal dailyLimit = MenuHelper.ReadDecimal("Daily limit");
         EWallet wallet = new(Guid.NewGuid(), customer.Id, walletNumber, new Money(0m, "EGP"), dailyLimit, EWalletStatus.Active);
         Result<EWallet> result = await _eWalletService.CreateAsync(wallet);
-        PrintResult(result, "E-wallet added.");
+        PrintResult(result, "E-wallet added.", w => $"Wallet number: {w.WalletNumber} - Balance: {w.Balance.Amount:0.00} - Daily limit: {w.DailyLimit:0.00} - Status: {w.Status}");
         return true;
     }
 
@@ -588,7 +625,7 @@ public sealed class DigitalPaymentsMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Edit E-Wallet");
         IReadOnlyList<EWallet> wallets = await _eWalletService.ListAsync();
-        EWallet? selected = MenuHelper.PickPaged(wallets, w => $"{w.WalletNumber} - {w.Balance.Amount:0.00} - {w.Status}", "e-wallet");
+        EWallet? selected = MenuHelper.PickPaged(wallets, w => $"{w.WalletNumber} - balance {w.Balance.Amount:0.00} - limit {w.DailyLimit:0.00} - {w.Status}", "e-wallet");
         if (selected is null)
         {
             return true;
@@ -599,7 +636,7 @@ public sealed class DigitalPaymentsMenu : SectionMenuBase
         EWalletStatus status = MenuHelper.ReadEnum<EWalletStatus>("Status");
         selected.Status = status;
         Result<EWallet> result = await _eWalletService.UpdateAsync(selected);
-        PrintResult(result, "E-wallet updated.");
+        PrintResult(result, "E-wallet updated.", w => $"Wallet number: {w.WalletNumber} - Balance: {w.Balance.Amount:0.00} - Daily limit: {w.DailyLimit:0.00} - Status: {w.Status}");
         return true;
     }
 
@@ -607,7 +644,7 @@ public sealed class DigitalPaymentsMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Top Up E-Wallet");
         IReadOnlyList<EWallet> wallets = await _eWalletService.ListAsync();
-        EWallet? selected = MenuHelper.PickPaged(wallets, w => $"{w.WalletNumber} - {w.Balance.Amount:0.00} - {w.Status}", "e-wallet");
+        EWallet? selected = MenuHelper.PickPaged(wallets, w => $"{w.WalletNumber} - balance {w.Balance.Amount:0.00} - limit {w.DailyLimit:0.00} - {w.Status}", "e-wallet");
         if (selected is null)
         {
             return true;
@@ -615,7 +652,7 @@ public sealed class DigitalPaymentsMenu : SectionMenuBase
 
         decimal amount = MenuHelper.ReadDecimal("Amount");
         Result<EWallet> result = await _eWalletService.TopUpAsync(selected.Id, amount);
-        PrintResult(result, "E-wallet topped up.");
+        PrintResult(result, "E-wallet topped up.", w => $"Wallet number: {w.WalletNumber} - Topped up: {amount:0.00} - New balance: {w.Balance.Amount:0.00} - Status: {w.Status}");
         return true;
     }
 
@@ -623,7 +660,7 @@ public sealed class DigitalPaymentsMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Pay From E-Wallet");
         IReadOnlyList<EWallet> wallets = await _eWalletService.ListAsync();
-        EWallet? selected = MenuHelper.PickPaged(wallets, w => $"{w.WalletNumber} - {w.Balance.Amount:0.00} - {w.Status}", "e-wallet");
+        EWallet? selected = MenuHelper.PickPaged(wallets, w => $"{w.WalletNumber} - balance {w.Balance.Amount:0.00} - limit {w.DailyLimit:0.00} - {w.Status}", "e-wallet");
         if (selected is null)
         {
             return true;
@@ -632,7 +669,7 @@ public sealed class DigitalPaymentsMenu : SectionMenuBase
         decimal amount = MenuHelper.ReadDecimal("Amount");
         string? description = MenuHelper.ReadOptionalText("Description");
         Result<EWallet> result = await _eWalletService.PayAsync(selected.Id, amount, description ?? string.Empty);
-        PrintResult(result, "Payment completed.");
+        PrintResult(result, "Payment completed.", w => $"Wallet number: {w.WalletNumber} - Paid: {amount:0.00} - New balance: {w.Balance.Amount:0.00} - Status: {w.Status}");
         return true;
     }
 
@@ -640,14 +677,14 @@ public sealed class DigitalPaymentsMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("E-Wallet Transactions");
         IReadOnlyList<EWallet> wallets = await _eWalletService.ListAsync();
-        EWallet? selected = MenuHelper.PickPaged(wallets, w => $"{w.WalletNumber} - {w.Balance.Amount:0.00} - {w.Status}", "e-wallet");
+        EWallet? selected = MenuHelper.PickPaged(wallets, w => $"{w.WalletNumber} - balance {w.Balance.Amount:0.00} - limit {w.DailyLimit:0.00} - {w.Status}", "e-wallet");
         if (selected is null)
         {
             return true;
         }
 
         IReadOnlyList<EWalletTransaction> transactions = await _eWalletService.ListTransactionsAsync(selected.Id);
-        MenuHelper.BrowsePaged(transactions, t => $"{t.Type} - {t.Amount:0.00} - balance after {t.BalanceAfter:0.00} - {t.TransactionDate:yyyy-MM-dd}", "Wallet transactions");
+        MenuHelper.BrowsePaged(transactions, t => $"{t.Type} - {t.Amount:0.00} - balance after {t.BalanceAfter:0.00} - {t.TransactionDate:yyyy-MM-dd}{(string.IsNullOrWhiteSpace(t.Description) ? string.Empty : $" - {t.Description}")}", "Wallet transactions");
         return true;
     }
 
@@ -658,12 +695,12 @@ public sealed class DigitalPaymentsMenu : SectionMenuBase
             new("List cardless withdrawals (paged)", () => ShowListAsync("Cardless Withdrawals", () => _cardlessWithdrawalService.ListAsync(), w => $"{w.Code} - {w.Amount:0.00} - {w.Status} - expires {w.ExpiryDate:yyyy-MM-dd HH:mm}")),
             new("Search cardless withdrawals", SearchCardlessWithdrawalAsync),
             new("Add cardless withdrawal", AddCardlessWithdrawalAsync),
-            new("View cardless withdrawal details", () => ViewEntityAsync("View Cardless Withdrawal", () => _cardlessWithdrawalService.ListAsync(), w => $"{w.Code} - {w.Amount:0.00}", "cardless withdrawal", w => { System.Console.WriteLine($"Code: {w.Code}"); System.Console.WriteLine($"Amount: {w.Amount:0.00}"); System.Console.WriteLine($"Status: {w.Status}"); System.Console.WriteLine($"Expiry date: {w.ExpiryDate:yyyy-MM-dd HH:mm}"); System.Console.WriteLine($"Withdrawn date: {(w.WithdrawnDate is null ? "-" : w.WithdrawnDate.Value.ToString("yyyy-MM-dd HH:mm"))}"); })),
+            new("View cardless withdrawal details", () => ViewEntityAsync("View Cardless Withdrawal", () => _cardlessWithdrawalService.ListAsync(), w => $"{w.Code} - {w.Amount:0.00} - {w.Status} - expires {w.ExpiryDate:yyyy-MM-dd HH:mm}", "cardless withdrawal", w => { System.Console.WriteLine($"Code: {w.Code}"); System.Console.WriteLine($"Amount: {w.Amount:0.00}"); System.Console.WriteLine($"Status: {w.Status}"); System.Console.WriteLine($"Expiry date: {w.ExpiryDate:yyyy-MM-dd HH:mm}"); System.Console.WriteLine($"Withdrawn date: {(w.WithdrawnDate is null ? "-" : w.WithdrawnDate.Value.ToString("yyyy-MM-dd HH:mm"))}"); })),
             new("Edit cardless withdrawal", EditCardlessWithdrawalAsync),
             new("Request withdrawal code", RequestCardlessWithdrawalCodeAsync),
             new("Redeem withdrawal code", RedeemCardlessWithdrawalAsync),
             new("Expire due withdrawal codes", ExpireDueCardlessWithdrawalsAsync),
-            new("Delete cardless withdrawal", () => DeleteEntityAsync("Delete Cardless Withdrawal", () => _cardlessWithdrawalService.ListAsync(), w => $"{w.Code} - {w.Amount:0.00}", "cardless withdrawal", id => _cardlessWithdrawalService.DeleteAsync(id), "CardlessWithdrawal")),
+            new("Delete cardless withdrawal", () => DeleteEntityAsync("Delete Cardless Withdrawal", () => _cardlessWithdrawalService.ListAsync(), w => $"{w.Code} - {w.Amount:0.00} - {w.Status} - expires {w.ExpiryDate:yyyy-MM-dd HH:mm}", "cardless withdrawal", id => _cardlessWithdrawalService.DeleteAsync(id), "CardlessWithdrawal")),
             new("Restore cardless withdrawal", () => RestoreEntityAsync("Restore Cardless Withdrawal", id => _cardlessWithdrawalService.RestoreAsync(id), "CardlessWithdrawal"))
         });
     }
@@ -673,7 +710,7 @@ public sealed class DigitalPaymentsMenu : SectionMenuBase
         ConsoleHelper.PrintHeader("Search Cardless Withdrawals");
         string term = MenuHelper.ReadRequiredText("Search term");
         IReadOnlyList<CardlessWithdrawal> withdrawals = await _cardlessWithdrawalService.SearchAsync(term);
-        MenuHelper.BrowsePaged(withdrawals, w => $"{w.Code} - {w.Amount:0.00} - {w.Status}", "Search results");
+        MenuHelper.BrowsePaged(withdrawals, w => $"{w.Code} - {w.Amount:0.00} - {w.Status} - expires {w.ExpiryDate:yyyy-MM-dd HH:mm}", "Search results");
         return true;
     }
 
@@ -698,7 +735,7 @@ public sealed class DigitalPaymentsMenu : SectionMenuBase
             Status = CardlessWithdrawalStatus.Pending
         };
         Result<CardlessWithdrawal> result = await _cardlessWithdrawalService.CreateAsync(withdrawal);
-        PrintResult(result, "Cardless withdrawal added.");
+        PrintResult(result, "Cardless withdrawal added.", w => $"Code: {w.Code} - Amount: {w.Amount:0.00} - Status: {w.Status} - Expires: {w.ExpiryDate:yyyy-MM-dd HH:mm}");
         return true;
     }
 
@@ -706,7 +743,7 @@ public sealed class DigitalPaymentsMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Edit Cardless Withdrawal");
         IReadOnlyList<CardlessWithdrawal> withdrawals = await _cardlessWithdrawalService.ListAsync();
-        CardlessWithdrawal? selected = MenuHelper.PickPaged(withdrawals, w => $"{w.Code} - {w.Amount:0.00} - {w.Status}", "cardless withdrawal");
+        CardlessWithdrawal? selected = MenuHelper.PickPaged(withdrawals, w => $"{w.Code} - {w.Amount:0.00} - {w.Status} - expires {w.ExpiryDate:yyyy-MM-dd HH:mm}", "cardless withdrawal");
         if (selected is null)
         {
             return true;
@@ -717,7 +754,7 @@ public sealed class DigitalPaymentsMenu : SectionMenuBase
         DateTime expiryDate = MenuHelper.ReadDateTime("Expiry date");
         selected.ExpiryDate = expiryDate;
         Result<CardlessWithdrawal> result = await _cardlessWithdrawalService.UpdateAsync(selected);
-        PrintResult(result, "Cardless withdrawal updated.");
+        PrintResult(result, "Cardless withdrawal updated.", w => $"Code: {w.Code} - Amount: {w.Amount:0.00} - Status: {w.Status} - Expires: {w.ExpiryDate:yyyy-MM-dd HH:mm}");
         return true;
     }
 
@@ -747,7 +784,7 @@ public sealed class DigitalPaymentsMenu : SectionMenuBase
         ConsoleHelper.PrintHeader("Redeem Withdrawal Code");
         string code = MenuHelper.ReadRequiredText("Code");
         Result<CardlessWithdrawal> result = await _cardlessWithdrawalService.RedeemAsync(code);
-        PrintResult(result, "Withdrawal redeemed.");
+        PrintResult(result, "Withdrawal redeemed.", w => $"Code: {w.Code} - Amount: {w.Amount:0.00} - Status: {w.Status} - Withdrawn date: {(w.WithdrawnDate is null ? "-" : w.WithdrawnDate.Value.ToString("yyyy-MM-dd HH:mm"))} - Expires: {w.ExpiryDate:yyyy-MM-dd HH:mm}");
         return true;
     }
 
@@ -755,7 +792,14 @@ public sealed class DigitalPaymentsMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Expire Due Withdrawal Codes");
         int count = await _cardlessWithdrawalService.ExpireDueAsync();
-        System.Console.WriteLine($"Expired withdrawal codes: {count}");
+        if (count == 0)
+        {
+            ConsoleHelper.PrintSuccess("No withdrawal codes were due to expire.");
+        }
+        else
+        {
+            ConsoleHelper.PrintSuccess($"Expired withdrawal codes: {count}.");
+        }
         return true;
     }
 }

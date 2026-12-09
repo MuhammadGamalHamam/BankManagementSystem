@@ -45,14 +45,14 @@ public sealed class CustomersMenu : SectionMenuBase
     {
         return new Menu("Customers", "Main > Customers", new List<MenuItem>
         {
-            new("List customers (paged)", () => ShowListAsync("Customers", () => _customerService.ListAsync(), c => $"{c.FullName} ({c.Mobile}) - {c.CustomerType} - KYC: {c.KYCStatus} - active: {c.IsActive}")),
+            new("List customers (paged)", () => ShowListAsync("Customers", () => _customerService.ListAsync(), c => $"{c.FullName} ({c.Mobile}) - {c.NationalId} - {c.CustomerType} - KYC: {c.KYCStatus} - active: {c.IsActive}")),
             new("Search customer", SearchCustomerAsync),
             new("Add customer", AddCustomerAsync),
-            new("View customer details", () => ViewEntityAsync("View Customer", () => _customerService.ListAsync(), c => $"{c.FullName} ({c.Mobile})", "customer", PrintCustomerDetails)),
+            new("View customer details", () => ViewEntityAsync("View Customer", () => _customerService.ListAsync(), c => $"{c.FullName} ({c.Mobile}) - {c.NationalId} - {c.CustomerType} - KYC: {c.KYCStatus} - active: {c.IsActive}", "customer", PrintCustomerDetails)),
             new("Edit customer", EditCustomerAsync),
             new("Verify customer KYC", VerifyCustomerKycAsync),
             new("Reject customer KYC", RejectCustomerKycAsync),
-            new("Delete customer", () => DeleteEntityAsync("Delete Customer", () => _customerService.ListAsync(), c => $"{c.FullName} ({c.Mobile})", "customer", id => _customerService.DeleteAsync(id), "Customer")),
+            new("Delete customer", () => DeleteEntityAsync("Delete Customer", () => _customerService.ListAsync(), c => $"{c.FullName} ({c.Mobile}) - {c.NationalId} - {c.CustomerType} - KYC: {c.KYCStatus} - active: {c.IsActive}", "customer", id => _customerService.DeleteAsync(id), "Customer")),
             new("Restore customer", () => RestoreEntityAsync("Restore Customer", id => _customerService.RestoreAsync(id), "Customer")),
             new("Customer documents", () => RunSubmenuAsync(BuildDocumentsMenu())),
             new("Customer complaints", () => RunSubmenuAsync(BuildComplaintsMenu())),
@@ -82,7 +82,7 @@ public sealed class CustomersMenu : SectionMenuBase
         ConsoleHelper.PrintHeader("Search Customer");
         string term = MenuHelper.ReadRequiredText("Search term");
         IReadOnlyList<Customer> customers = await _customerService.SearchAsync(term);
-        MenuHelper.BrowsePaged(customers, c => $"{c.FullName} ({c.Mobile}) - {c.NationalId}", "Search results");
+        MenuHelper.BrowsePaged(customers, c => $"{c.FullName} ({c.Mobile}) - {c.NationalId} - {c.CustomerType} - KYC: {c.KYCStatus} - active: {c.IsActive}", "Search results");
         return true;
     }
 
@@ -110,7 +110,7 @@ public sealed class CustomersMenu : SectionMenuBase
             IsActive = true
         };
         Result<Customer> result = await _customerService.CreateAsync(customer);
-        if (PrintResult(result, $"Customer added with id {result.Value?.Id}."))
+        if (PrintResult(result, "Customer added.", c => $"Name: {c.FullName} - National id: {c.NationalId} - Mobile: {c.Mobile} - Type: {c.CustomerType} - KYC: {c.KYCStatus}"))
         {
             await LogAuditAsync("Customer", result.Value!.Id, "Created", $"Created customer {result.Value.FullName}.");
         }
@@ -122,7 +122,7 @@ public sealed class CustomersMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Edit Customer");
         IReadOnlyList<Customer> customers = await _customerService.ListAsync();
-        Customer? selected = MenuHelper.PickPaged(customers, c => $"{c.FullName} ({c.Mobile})", "customer");
+        Customer? selected = MenuHelper.PickPaged(customers, c => $"{c.FullName} ({c.Mobile}) - {c.NationalId} - {c.CustomerType} - KYC: {c.KYCStatus} - active: {c.IsActive}", "customer");
         if (selected is null)
         {
             return true;
@@ -153,7 +153,7 @@ public sealed class CustomersMenu : SectionMenuBase
         }
 
         Result<Customer> result = await _customerService.UpdateAsync(selected);
-        if (PrintResult(result, "Customer updated."))
+        if (PrintResult(result, "Customer updated.", c => $"Name: {c.FullName} - National id: {c.NationalId} - Mobile: {c.Mobile} - KYC: {c.KYCStatus}"))
         {
             await LogAuditAsync("Customer", selected.Id, "Updated", $"Updated customer {selected.FullName}.");
         }
@@ -165,14 +165,14 @@ public sealed class CustomersMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Verify Customer KYC");
         IReadOnlyList<Customer> customers = await _customerService.ListAsync();
-        Customer? selected = MenuHelper.PickPaged(customers, c => $"{c.FullName} ({c.Mobile}) - KYC: {c.KYCStatus}", "customer");
+        Customer? selected = MenuHelper.PickPaged(customers, c => $"{c.FullName} ({c.Mobile}) - {c.NationalId} - {c.CustomerType} - KYC: {c.KYCStatus} - active: {c.IsActive}", "customer");
         if (selected is null)
         {
             return true;
         }
 
         Result<Customer> result = await _customerService.VerifyKycAsync(selected.Id);
-        PrintResult(result, "Customer KYC verified.");
+        PrintResult(result, "Customer KYC verified.", c => $"Name: {c.FullName} - National id: {c.NationalId} - KYC status: {c.KYCStatus}");
         return true;
     }
 
@@ -180,14 +180,14 @@ public sealed class CustomersMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Reject Customer KYC");
         IReadOnlyList<Customer> customers = await _customerService.ListAsync();
-        Customer? selected = MenuHelper.PickPaged(customers, c => $"{c.FullName} ({c.Mobile}) - KYC: {c.KYCStatus}", "customer");
+        Customer? selected = MenuHelper.PickPaged(customers, c => $"{c.FullName} ({c.Mobile}) - {c.NationalId} - {c.CustomerType} - KYC: {c.KYCStatus} - active: {c.IsActive}", "customer");
         if (selected is null)
         {
             return true;
         }
 
         Result<Customer> result = await _customerService.RejectKycAsync(selected.Id);
-        PrintResult(result, "Customer KYC rejected.");
+        PrintResult(result, "Customer KYC rejected.", c => $"Name: {c.FullName} - National id: {c.NationalId} - KYC status: {c.KYCStatus}");
         return true;
     }
 
@@ -198,9 +198,9 @@ public sealed class CustomersMenu : SectionMenuBase
             new("List documents (paged)", () => ShowListAsync("Customer Documents", () => _documentService.ListAsync(), d => $"{d.DocumentType} - {d.Status} - {d.FilePath}")),
             new("List documents by customer", ListDocumentsByCustomerAsync),
             new("Add document", AddDocumentAsync),
-            new("View document details", () => ViewEntityAsync("View Document", () => _documentService.ListAsync(), d => $"{d.DocumentType} - {d.Status}", "document", d => { System.Console.WriteLine($"Type: {d.DocumentType}"); System.Console.WriteLine($"Status: {d.Status}"); System.Console.WriteLine($"File path: {d.FilePath}"); System.Console.WriteLine($"Verified at: {d.VerifiedAt:yyyy-MM-dd HH:mm}"); })),
+            new("View document details", () => ViewEntityAsync("View Document", () => _documentService.ListAsync(), d => $"{d.DocumentType} - {d.Status} - {d.FilePath}", "document", d => { System.Console.WriteLine($"Type: {d.DocumentType}"); System.Console.WriteLine($"Status: {d.Status}"); System.Console.WriteLine($"File path: {d.FilePath}"); System.Console.WriteLine($"Verified at: {d.VerifiedAt:yyyy-MM-dd HH:mm}"); })),
             new("Verify document", ChangeDocumentStatusAsync),
-            new("Delete document", () => DeleteEntityAsync("Delete Document", () => _documentService.ListAsync(), d => $"{d.DocumentType} - {d.FilePath}", "document", id => _documentService.DeleteAsync(id), "CustomerDocument")),
+            new("Delete document", () => DeleteEntityAsync("Delete Document", () => _documentService.ListAsync(), d => $"{d.DocumentType} - {d.Status} - {d.FilePath}", "document", id => _documentService.DeleteAsync(id), "CustomerDocument")),
             new("Restore document", () => RestoreEntityAsync("Restore Document", id => _documentService.RestoreAsync(id), "CustomerDocument"))
         });
     }
@@ -209,7 +209,7 @@ public sealed class CustomersMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Documents by Customer");
         IReadOnlyList<Customer> customers = await _customerService.ListAsync();
-        Customer? selected = MenuHelper.PickPaged(customers, c => $"{c.FullName} ({c.Mobile})", "customer");
+        Customer? selected = MenuHelper.PickPaged(customers, c => $"{c.FullName} ({c.Mobile}) - {c.NationalId} - {c.CustomerType} - KYC: {c.KYCStatus} - active: {c.IsActive}", "customer");
         if (selected is null)
         {
             return true;
@@ -224,7 +224,7 @@ public sealed class CustomersMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Add Document");
         IReadOnlyList<Customer> customers = await _customerService.ListAsync();
-        Customer? selected = MenuHelper.PickPaged(customers, c => $"{c.FullName} ({c.Mobile})", "customer");
+        Customer? selected = MenuHelper.PickPaged(customers, c => $"{c.FullName} ({c.Mobile}) - {c.NationalId} - {c.CustomerType} - KYC: {c.KYCStatus} - active: {c.IsActive}", "customer");
         if (selected is null)
         {
             return true;
@@ -240,7 +240,7 @@ public sealed class CustomersMenu : SectionMenuBase
             Status = DocumentStatus.Pending
         };
         Result<CustomerDocument> result = await _documentService.CreateAsync(document);
-        PrintResult(result, "Document added.");
+        PrintResult(result, "Document added.", d => $"Customer: {selected.FullName} - Type: {d.DocumentType} - Status: {d.Status} - File path: {d.FilePath}");
         return true;
     }
 
@@ -258,7 +258,7 @@ public sealed class CustomersMenu : SectionMenuBase
         Result<CustomerDocument> result = choice == 1
             ? await _documentService.VerifyAsync(selected.Id)
             : await _documentService.RejectAsync(selected.Id);
-        PrintResult(result, choice == 1 ? "Document verified." : "Document rejected.");
+        PrintResult(result, choice == 1 ? "Document verified." : "Document rejected.", d => $"Type: {d.DocumentType} - Status: {d.Status} - File path: {d.FilePath}");
         return true;
     }
 
@@ -280,7 +280,7 @@ public sealed class CustomersMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Add Complaint");
         IReadOnlyList<Customer> customers = await _customerService.ListAsync();
-        Customer? selected = MenuHelper.PickPaged(customers, c => $"{c.FullName} ({c.Mobile})", "customer");
+        Customer? selected = MenuHelper.PickPaged(customers, c => $"{c.FullName} ({c.Mobile}) - {c.NationalId} - {c.CustomerType} - KYC: {c.KYCStatus} - active: {c.IsActive}", "customer");
         if (selected is null)
         {
             return true;
@@ -296,7 +296,7 @@ public sealed class CustomersMenu : SectionMenuBase
             Status = ComplaintStatus.Open
         };
         Result<CustomerComplaint> result = await _complaintService.CreateAsync(complaint);
-        PrintResult(result, "Complaint added.");
+        PrintResult(result, "Complaint added.", c => $"Customer: {selected.FullName} - Subject: {c.Subject} - Status: {c.Status}");
         return true;
     }
 
@@ -323,7 +323,7 @@ public sealed class CustomersMenu : SectionMenuBase
         }
 
         Result<CustomerComplaint> result = await _complaintService.UpdateAsync(selected);
-        PrintResult(result, "Complaint updated.");
+        PrintResult(result, "Complaint updated.", c => $"Subject: {c.Subject} - Status: {c.Status}");
         return true;
     }
 
@@ -344,7 +344,13 @@ public sealed class CustomersMenu : SectionMenuBase
             2 => await _complaintService.ResolveAsync(selected.Id),
             _ => await _complaintService.CloseAsync(selected.Id)
         };
-        PrintResult(result, "Complaint status updated.");
+        string successMessage = choice switch
+        {
+            1 => "Complaint investigated.",
+            2 => "Complaint resolved.",
+            _ => "Complaint closed."
+        };
+        PrintResult(result, successMessage, c => $"Subject: {c.Subject} - Status: {c.Status}");
         return true;
     }
 
@@ -354,11 +360,11 @@ public sealed class CustomersMenu : SectionMenuBase
         {
             new("List service requests (paged)", () => ShowListAsync("Service Requests", () => _serviceRequestService.ListAsync(), r => $"{r.RequestType} - {r.Status} - {r.RequestDate:yyyy-MM-dd}")),
             new("Add service request", AddServiceRequestAsync),
-            new("View service request details", () => ViewEntityAsync("View Service Request", () => _serviceRequestService.ListAsync(), r => $"{r.RequestType} - {r.Status}", "service request", r => { System.Console.WriteLine($"Type: {r.RequestType}"); System.Console.WriteLine($"Status: {r.Status}"); System.Console.WriteLine($"Request date: {r.RequestDate:yyyy-MM-dd}"); })),
+            new("View service request details", () => ViewEntityAsync("View Service Request", () => _serviceRequestService.ListAsync(), r => $"{r.RequestType} - {r.Status} - {r.RequestDate:yyyy-MM-dd}", "service request", r => { System.Console.WriteLine($"Type: {r.RequestType}"); System.Console.WriteLine($"Status: {r.Status}"); System.Console.WriteLine($"Request date: {r.RequestDate:yyyy-MM-dd}"); })),
             new("Approve service request", () => ChangeServiceRequestStatusAsync(1)),
             new("Reject service request", () => ChangeServiceRequestStatusAsync(2)),
             new("Complete service request", () => ChangeServiceRequestStatusAsync(3)),
-            new("Delete service request", () => DeleteEntityAsync("Delete Service Request", () => _serviceRequestService.ListAsync(), r => $"{r.RequestType} - {r.Status}", "service request", id => _serviceRequestService.DeleteAsync(id), "ServiceRequest")),
+            new("Delete service request", () => DeleteEntityAsync("Delete Service Request", () => _serviceRequestService.ListAsync(), r => $"{r.RequestType} - {r.Status} - {r.RequestDate:yyyy-MM-dd}", "service request", id => _serviceRequestService.DeleteAsync(id), "ServiceRequest")),
             new("Restore service request", () => RestoreEntityAsync("Restore Service Request", id => _serviceRequestService.RestoreAsync(id), "ServiceRequest"))
         });
     }
@@ -367,7 +373,7 @@ public sealed class CustomersMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Add Service Request");
         IReadOnlyList<Customer> customers = await _customerService.ListAsync();
-        Customer? selected = MenuHelper.PickPaged(customers, c => $"{c.FullName} ({c.Mobile})", "customer");
+        Customer? selected = MenuHelper.PickPaged(customers, c => $"{c.FullName} ({c.Mobile}) - {c.NationalId} - {c.CustomerType} - KYC: {c.KYCStatus} - active: {c.IsActive}", "customer");
         if (selected is null)
         {
             return true;
@@ -382,7 +388,7 @@ public sealed class CustomersMenu : SectionMenuBase
             RequestDate = DateTime.Today
         };
         Result<ServiceRequest> result = await _serviceRequestService.CreateAsync(request);
-        PrintResult(result, "Service request added.");
+        PrintResult(result, "Service request added.", r => $"Customer: {selected.FullName} - Type: {r.RequestType} - Status: {r.Status} - Request date: {r.RequestDate:yyyy-MM-dd}");
         return true;
     }
 
@@ -390,7 +396,7 @@ public sealed class CustomersMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Change Service Request Status");
         IReadOnlyList<ServiceRequest> requests = await _serviceRequestService.ListAsync();
-        ServiceRequest? selected = MenuHelper.PickPaged(requests, r => $"{r.RequestType} - {r.Status}", "service request");
+        ServiceRequest? selected = MenuHelper.PickPaged(requests, r => $"{r.RequestType} - {r.Status} - {r.RequestDate:yyyy-MM-dd}", "service request");
         if (selected is null)
         {
             return true;
@@ -402,7 +408,13 @@ public sealed class CustomersMenu : SectionMenuBase
             2 => await _serviceRequestService.RejectAsync(selected.Id),
             _ => await _serviceRequestService.CompleteAsync(selected.Id)
         };
-        PrintResult(result, "Service request status updated.");
+        string successMessage = action switch
+        {
+            1 => "Service request approved.",
+            2 => "Service request rejected.",
+            _ => "Service request completed."
+        };
+        PrintResult(result, successMessage, r => $"Type: {r.RequestType} - Status: {r.Status} - Request date: {r.RequestDate:yyyy-MM-dd}");
         return true;
     }
 
@@ -413,9 +425,9 @@ public sealed class CustomersMenu : SectionMenuBase
             new("List credit scores (paged)", () => ShowListAsync("Credit Scores", () => _creditScoreService.ListAsync(), s => $"{s.Score} - {s.Provider} - checked {s.CheckedAt:yyyy-MM-dd}")),
             new("Search credit scores", SearchCreditScoreAsync),
             new("Add credit score", AddCreditScoreAsync),
-            new("View credit score details", () => ViewEntityAsync("View Credit Score", () => _creditScoreService.ListAsync(), s => $"{s.Score} - {s.Provider}", "credit score", s => { System.Console.WriteLine($"Score: {s.Score}"); System.Console.WriteLine($"Provider: {s.Provider}"); System.Console.WriteLine($"Checked at: {s.CheckedAt:yyyy-MM-dd HH:mm}"); System.Console.WriteLine($"Notes: {s.Notes ?? "-"}"); })),
+            new("View credit score details", () => ViewEntityAsync("View Credit Score", () => _creditScoreService.ListAsync(), s => $"{s.Score} - {s.Provider} - checked {s.CheckedAt:yyyy-MM-dd}", "credit score", s => { System.Console.WriteLine($"Score: {s.Score}"); System.Console.WriteLine($"Provider: {s.Provider}"); System.Console.WriteLine($"Checked at: {s.CheckedAt:yyyy-MM-dd HH:mm}"); System.Console.WriteLine($"Notes: {s.Notes ?? "-"}"); })),
             new("Edit credit score", EditCreditScoreAsync),
-            new("Delete credit score", () => DeleteEntityAsync("Delete Credit Score", () => _creditScoreService.ListAsync(), s => $"{s.Score} - {s.Provider}", "credit score", id => _creditScoreService.DeleteAsync(id), "CreditScore")),
+            new("Delete credit score", () => DeleteEntityAsync("Delete Credit Score", () => _creditScoreService.ListAsync(), s => $"{s.Score} - {s.Provider} - checked {s.CheckedAt:yyyy-MM-dd}", "credit score", id => _creditScoreService.DeleteAsync(id), "CreditScore")),
             new("Restore credit score", () => RestoreEntityAsync("Restore Credit Score", id => _creditScoreService.RestoreAsync(id), "CreditScore"))
         });
     }
@@ -433,7 +445,7 @@ public sealed class CustomersMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Add Credit Score");
         IReadOnlyList<Customer> customers = await _customerService.ListAsync();
-        Customer? selected = MenuHelper.PickPaged(customers, c => $"{c.FullName} ({c.Mobile})", "customer");
+        Customer? selected = MenuHelper.PickPaged(customers, c => $"{c.FullName} ({c.Mobile}) - {c.NationalId} - {c.CustomerType} - KYC: {c.KYCStatus} - active: {c.IsActive}", "customer");
         if (selected is null)
         {
             return true;
@@ -451,7 +463,7 @@ public sealed class CustomersMenu : SectionMenuBase
             Notes = notes
         };
         Result<CreditScore> result = await _creditScoreService.CreateAsync(creditScore);
-        PrintResult(result, "Credit score added.");
+        PrintResult(result, "Credit score added.", s => $"Customer: {selected.FullName} - Score: {s.Score} - Provider: {s.Provider} - Checked at: {s.CheckedAt:yyyy-MM-dd HH:mm}");
         return true;
     }
 
@@ -489,11 +501,11 @@ public sealed class CustomersMenu : SectionMenuBase
             new("List KYC reviews (paged)", () => ShowListAsync("KYC Reviews", () => _kycService.ListAsync(), r => $"{r.ReviewType} - {r.Status} - {r.ReviewDate:yyyy-MM-dd}")),
             new("Search KYC reviews", SearchKYCReviewAsync),
             new("Add KYC review", AddKYCReviewAsync),
-            new("View KYC review details", () => ViewEntityAsync("View KYC Review", () => _kycService.ListAsync(), r => $"{r.ReviewType} - {r.Status}", "KYC review", r => { System.Console.WriteLine($"Type: {r.ReviewType}"); System.Console.WriteLine($"Status: {r.Status}"); System.Console.WriteLine($"Reviewed by: {r.ReviewedBy ?? "-"}"); System.Console.WriteLine($"Review date: {r.ReviewDate:yyyy-MM-dd HH:mm}"); System.Console.WriteLine($"Notes: {r.Notes ?? "-"}"); })),
+            new("View KYC review details", () => ViewEntityAsync("View KYC Review", () => _kycService.ListAsync(), r => $"{r.ReviewType} - {r.Status} - {r.ReviewDate:yyyy-MM-dd}", "KYC review", r => { System.Console.WriteLine($"Type: {r.ReviewType}"); System.Console.WriteLine($"Status: {r.Status}"); System.Console.WriteLine($"Reviewed by: {r.ReviewedBy ?? "-"}"); System.Console.WriteLine($"Review date: {r.ReviewDate:yyyy-MM-dd HH:mm}"); System.Console.WriteLine($"Notes: {r.Notes ?? "-"}"); })),
             new("Edit KYC review", EditKYCReviewAsync),
             new("Approve KYC review", () => ChangeKYCReviewStatusAsync(1)),
             new("Reject KYC review", () => ChangeKYCReviewStatusAsync(2)),
-            new("Delete KYC review", () => DeleteEntityAsync("Delete KYC Review", () => _kycService.ListAsync(), r => $"{r.ReviewType} - {r.Status}", "KYC review", id => _kycService.DeleteAsync(id), "KYCReview")),
+            new("Delete KYC review", () => DeleteEntityAsync("Delete KYC Review", () => _kycService.ListAsync(), r => $"{r.ReviewType} - {r.Status} - {r.ReviewDate:yyyy-MM-dd}", "KYC review", id => _kycService.DeleteAsync(id), "KYCReview")),
             new("Restore KYC review", () => RestoreEntityAsync("Restore KYC Review", id => _kycService.RestoreAsync(id), "KYCReview"))
         });
     }
@@ -511,7 +523,7 @@ public sealed class CustomersMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Add KYC Review");
         IReadOnlyList<Customer> customers = await _customerService.ListAsync();
-        Customer? selected = MenuHelper.PickPaged(customers, c => $"{c.FullName} ({c.Mobile})", "customer");
+        Customer? selected = MenuHelper.PickPaged(customers, c => $"{c.FullName} ({c.Mobile}) - {c.NationalId} - {c.CustomerType} - KYC: {c.KYCStatus} - active: {c.IsActive}", "customer");
         if (selected is null)
         {
             return true;
@@ -527,7 +539,7 @@ public sealed class CustomersMenu : SectionMenuBase
             Notes = notes
         };
         Result<KYCReview> result = await _kycService.CreateAsync(review);
-        PrintResult(result, "KYC review added.");
+        PrintResult(result, "KYC review added.", r => $"Customer: {selected.FullName} - Type: {r.ReviewType} - Status: {r.Status}");
         return true;
     }
 
@@ -535,7 +547,7 @@ public sealed class CustomersMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Edit KYC Review");
         IReadOnlyList<KYCReview> reviews = await _kycService.ListAsync();
-        KYCReview? selected = MenuHelper.PickPaged(reviews, r => $"{r.ReviewType} - {r.Status}", "KYC review");
+        KYCReview? selected = MenuHelper.PickPaged(reviews, r => $"{r.ReviewType} - {r.Status} - {r.ReviewDate:yyyy-MM-dd}", "KYC review");
         if (selected is null)
         {
             return true;
@@ -548,7 +560,7 @@ public sealed class CustomersMenu : SectionMenuBase
         }
 
         Result<KYCReview> result = await _kycService.UpdateAsync(selected);
-        PrintResult(result, "KYC review updated.");
+        PrintResult(result, "KYC review updated.", r => $"Type: {r.ReviewType} - Status: {r.Status} - Notes: {r.Notes ?? "-"}");
         return true;
     }
 
@@ -556,7 +568,7 @@ public sealed class CustomersMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Change KYC Review Status");
         IReadOnlyList<KYCReview> reviews = await _kycService.ListAsync();
-        KYCReview? selected = MenuHelper.PickPaged(reviews, r => $"{r.ReviewType} - {r.Status}", "KYC review");
+        KYCReview? selected = MenuHelper.PickPaged(reviews, r => $"{r.ReviewType} - {r.Status} - {r.ReviewDate:yyyy-MM-dd}", "KYC review");
         if (selected is null)
         {
             return true;
@@ -565,7 +577,7 @@ public sealed class CustomersMenu : SectionMenuBase
         Result<KYCReview> result = action == 1
             ? await _kycService.ApproveAsync(selected.Id)
             : await _kycService.RejectAsync(selected.Id);
-        PrintResult(result, "KYC review status updated.");
+        PrintResult(result, action == 1 ? "KYC review approved." : "KYC review rejected.", r => $"Type: {r.ReviewType} - Status: {r.Status}");
         return true;
     }
 
@@ -576,13 +588,13 @@ public sealed class CustomersMenu : SectionMenuBase
             new("List segments (paged)", () => ShowListAsync("Customer Segments", () => _segmentService.ListAsync(), s => $"{s.SegmentCode} - {s.Name} - min balance {s.MinBalance:0.00}")),
             new("Search segments", SearchSegmentAsync),
             new("Add segment", AddSegmentAsync),
-            new("View segment details", () => ViewEntityAsync("View Segment", () => _segmentService.ListAsync(), s => $"{s.SegmentCode} - {s.Name}", "segment", s => { System.Console.WriteLine($"Code: {s.SegmentCode}"); System.Console.WriteLine($"Name: {s.Name}"); System.Console.WriteLine($"Min balance: {s.MinBalance:0.00}"); System.Console.WriteLine($"Description: {s.Description ?? "-"}"); })),
+            new("View segment details", () => ViewEntityAsync("View Segment", () => _segmentService.ListAsync(), s => $"{s.SegmentCode} - {s.Name} - min balance {s.MinBalance:0.00}", "segment", s => { System.Console.WriteLine($"Code: {s.SegmentCode}"); System.Console.WriteLine($"Name: {s.Name}"); System.Console.WriteLine($"Min balance: {s.MinBalance:0.00}"); System.Console.WriteLine($"Description: {s.Description ?? "-"}"); })),
             new("Edit segment", EditSegmentAsync),
             new("Assign segment to customer", AssignSegmentAsync),
             new("Unassign customer segment", UnassignSegmentAsync),
             new("View customer segment", ViewCustomerSegmentAsync),
             new("List segment assignments", ListSegmentAssignmentsAsync),
-            new("Delete segment", () => DeleteEntityAsync("Delete Segment", () => _segmentService.ListAsync(), s => $"{s.SegmentCode} - {s.Name}", "segment", id => _segmentService.DeleteAsync(id), "CustomerSegment")),
+            new("Delete segment", () => DeleteEntityAsync("Delete Segment", () => _segmentService.ListAsync(), s => $"{s.SegmentCode} - {s.Name} - min balance {s.MinBalance:0.00}", "segment", id => _segmentService.DeleteAsync(id), "CustomerSegment")),
             new("Restore segment", () => RestoreEntityAsync("Restore Segment", id => _segmentService.RestoreAsync(id), "CustomerSegment"))
         });
     }
@@ -611,7 +623,7 @@ public sealed class CustomersMenu : SectionMenuBase
             Description = description
         };
         Result<CustomerSegment> result = await _segmentService.CreateAsync(segment);
-        PrintResult(result, "Segment added.");
+        PrintResult(result, "Segment added.", s => $"Code: {s.SegmentCode} - Name: {s.Name} - Min balance: {s.MinBalance:0.00}");
         return true;
     }
 
@@ -619,7 +631,7 @@ public sealed class CustomersMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Edit Segment");
         IReadOnlyList<CustomerSegment> segments = await _segmentService.ListAsync();
-        CustomerSegment? selected = MenuHelper.PickPaged(segments, s => $"{s.SegmentCode} - {s.Name}", "segment");
+        CustomerSegment? selected = MenuHelper.PickPaged(segments, s => $"{s.SegmentCode} - {s.Name} - min balance {s.MinBalance:0.00}", "segment");
         if (selected is null)
         {
             return true;
@@ -640,7 +652,7 @@ public sealed class CustomersMenu : SectionMenuBase
         }
 
         Result<CustomerSegment> result = await _segmentService.UpdateAsync(selected);
-        PrintResult(result, "Segment updated.");
+        PrintResult(result, "Segment updated.", s => $"Code: {s.SegmentCode} - Name: {s.Name} - Min balance: {s.MinBalance:0.00}");
         return true;
     }
 
@@ -648,21 +660,21 @@ public sealed class CustomersMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Assign Segment to Customer");
         IReadOnlyList<Customer> customers = await _customerService.ListAsync();
-        Customer? customer = MenuHelper.PickPaged(customers, c => $"{c.FullName} ({c.Mobile})", "customer");
+        Customer? customer = MenuHelper.PickPaged(customers, c => $"{c.FullName} ({c.Mobile}) - {c.NationalId} - {c.CustomerType} - KYC: {c.KYCStatus} - active: {c.IsActive}", "customer");
         if (customer is null)
         {
             return true;
         }
 
         IReadOnlyList<CustomerSegment> segments = await _segmentService.ListAsync();
-        CustomerSegment? segment = MenuHelper.PickPaged(segments, s => $"{s.SegmentCode} - {s.Name}", "segment");
+        CustomerSegment? segment = MenuHelper.PickPaged(segments, s => $"{s.SegmentCode} - {s.Name} - min balance {s.MinBalance:0.00}", "segment");
         if (segment is null)
         {
             return true;
         }
 
         Result<CustomerSegmentAssignment> result = await _segmentService.AssignAsync(customer.Id, segment.Id);
-        PrintResult(result, $"Segment {segment.Name} assigned to {customer.FullName}.");
+        PrintResult(result, $"Segment {segment.Name} assigned to {customer.FullName}.", a => $"Customer: {customer.FullName} - Segment: {segment.Name} - Segment code: {segment.SegmentCode} - Assigned at: {a.AssignedAt:yyyy-MM-dd HH:mm}");
         return true;
     }
 
@@ -670,14 +682,18 @@ public sealed class CustomersMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Unassign Customer Segment");
         IReadOnlyList<Customer> customers = await _customerService.ListAsync();
-        Customer? customer = MenuHelper.PickPaged(customers, c => $"{c.FullName} ({c.Mobile})", "customer");
+        Customer? customer = MenuHelper.PickPaged(customers, c => $"{c.FullName} ({c.Mobile}) - {c.NationalId} - {c.CustomerType} - KYC: {c.KYCStatus} - active: {c.IsActive}", "customer");
         if (customer is null)
         {
             return true;
         }
 
+        Result<CustomerSegment> segmentResult = await _segmentService.GetSegmentForCustomerAsync(customer.Id);
+        string segmentDetails = segmentResult.IsSuccess && segmentResult.Value is not null
+            ? $"Segment: {segmentResult.Value.Name} - Segment code: {segmentResult.Value.SegmentCode}"
+            : "Segment: not assigned";
         Result result = await _segmentService.UnassignAsync(customer.Id);
-        PrintResult(result, $"Segment unassigned from {customer.FullName}.");
+        PrintResult(result, $"Segment unassigned from {customer.FullName}.", segmentDetails);
         return true;
     }
 
@@ -685,7 +701,7 @@ public sealed class CustomersMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Customer Segment");
         IReadOnlyList<Customer> customers = await _customerService.ListAsync();
-        Customer? customer = MenuHelper.PickPaged(customers, c => $"{c.FullName} ({c.Mobile})", "customer");
+        Customer? customer = MenuHelper.PickPaged(customers, c => $"{c.FullName} ({c.Mobile}) - {c.NationalId} - {c.CustomerType} - KYC: {c.KYCStatus} - active: {c.IsActive}", "customer");
         if (customer is null)
         {
             return true;
@@ -715,7 +731,7 @@ public sealed class CustomersMenu : SectionMenuBase
         IReadOnlyList<CustomerSegmentAssignment> assignments = await _segmentService.ListAssignmentsAsync();
         IReadOnlyList<Customer> customers = await _customerService.ListAsync();
         IReadOnlyList<CustomerSegment> segments = await _segmentService.ListAsync();
-        MenuHelper.BrowsePaged(assignments, a => $"{customers.FirstOrDefault(c => c.Id == a.CustomerId)?.FullName ?? "-"} - {segments.FirstOrDefault(s => s.Id == a.SegmentId)?.Name ?? "-"} - {a.AssignedAt:yyyy-MM-dd}", "Segment assignments");
+        MenuHelper.BrowsePaged(assignments, a => $"{customers.FirstOrDefault(c => c.Id == a.CustomerId)?.FullName ?? "-"} - {segments.FirstOrDefault(s => s.Id == a.SegmentId)?.Name ?? "-"} ({segments.FirstOrDefault(s => s.Id == a.SegmentId)?.SegmentCode ?? "-"}) - {a.AssignedAt:yyyy-MM-dd}", "Segment assignments");
         return true;
     }
 
@@ -726,9 +742,9 @@ public sealed class CustomersMenu : SectionMenuBase
             new("List customer notes (paged)", () => ShowListAsync("Customer Notes", () => _customerNoteService.ListAsync(), n => $"{n.Category} - {(n.IsPinned ? "pinned" : "not pinned")} - {n.CreatedDate:yyyy-MM-dd} - {n.Note}")),
             new("Search customer notes", SearchCustomerNoteAsync),
             new("Add customer note", AddCustomerNoteAsync),
-            new("View customer note details", () => ViewEntityAsync("View Customer Note", () => _customerNoteService.ListAsync(), n => $"{n.Category} - {n.Note}", "customer note", n => { System.Console.WriteLine($"Customer id: {n.CustomerId}"); System.Console.WriteLine($"Employee id: {n.EmployeeId}"); System.Console.WriteLine($"Note: {n.Note}"); System.Console.WriteLine($"Category: {n.Category}"); System.Console.WriteLine($"Created date: {n.CreatedDate:yyyy-MM-dd HH:mm}"); System.Console.WriteLine($"Pinned: {n.IsPinned}"); })),
+            new("View customer note details", () => ViewEntityAsync("View Customer Note", () => _customerNoteService.ListAsync(), n => $"{n.Category} - {(n.IsPinned ? "pinned" : "not pinned")} - {n.CreatedDate:yyyy-MM-dd} - {n.Note}", "customer note", n => { System.Console.WriteLine($"Customer id: {n.CustomerId}"); System.Console.WriteLine($"Employee id: {n.EmployeeId}"); System.Console.WriteLine($"Note: {n.Note}"); System.Console.WriteLine($"Category: {n.Category}"); System.Console.WriteLine($"Created date: {n.CreatedDate:yyyy-MM-dd HH:mm}"); System.Console.WriteLine($"Pinned: {n.IsPinned}"); })),
             new("Edit customer note", EditCustomerNoteAsync),
-            new("Delete customer note", () => DeleteEntityAsync("Delete Customer Note", () => _customerNoteService.ListAsync(), n => $"{n.Category} - {n.Note}", "customer note", id => _customerNoteService.DeleteAsync(id), "CustomerNote")),
+            new("Delete customer note", () => DeleteEntityAsync("Delete Customer Note", () => _customerNoteService.ListAsync(), n => $"{n.Category} - {(n.IsPinned ? "pinned" : "not pinned")} - {n.CreatedDate:yyyy-MM-dd} - {n.Note}", "customer note", id => _customerNoteService.DeleteAsync(id), "CustomerNote")),
             new("Restore customer note", () => RestoreEntityAsync("Restore Customer Note", id => _customerNoteService.RestoreAsync(id), "CustomerNote")),
             new("Pin customer note", () => ChangeCustomerNotePinAsync(1)),
             new("Unpin customer note", () => ChangeCustomerNotePinAsync(2))
@@ -740,7 +756,7 @@ public sealed class CustomersMenu : SectionMenuBase
         ConsoleHelper.PrintHeader("Search Customer Notes");
         string term = MenuHelper.ReadRequiredText("Search term");
         IReadOnlyList<CustomerNote> notes = await _customerNoteService.SearchAsync(term);
-        MenuHelper.BrowsePaged(notes, n => $"{n.Category} - {n.Note}", "Search results");
+        MenuHelper.BrowsePaged(notes, n => $"{n.Category} - {(n.IsPinned ? "pinned" : "not pinned")} - {n.CreatedDate:yyyy-MM-dd} - {n.Note}", "Search results");
         return true;
     }
 
@@ -748,7 +764,7 @@ public sealed class CustomersMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Add Customer Note");
         IReadOnlyList<Customer> customers = await _customerService.ListAsync();
-        Customer? customer = MenuHelper.PickPaged(customers, c => $"{c.FullName} ({c.Mobile})", "customer");
+        Customer? customer = MenuHelper.PickPaged(customers, c => $"{c.FullName} ({c.Mobile}) - {c.NationalId} - {c.CustomerType} - KYC: {c.KYCStatus} - active: {c.IsActive}", "customer");
         if (customer is null)
         {
             return true;
@@ -773,7 +789,7 @@ public sealed class CustomersMenu : SectionMenuBase
             IsPinned = false
         };
         Result<CustomerNote> result = await _customerNoteService.CreateAsync(note);
-        PrintResult(result, "Customer note added.");
+        PrintResult(result, "Customer note added.", n => $"Customer: {customer.FullName} - Category: {n.Category} - Note: {n.Note}");
         return true;
     }
 
@@ -781,7 +797,7 @@ public sealed class CustomersMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Edit Customer Note");
         IReadOnlyList<CustomerNote> notes = await _customerNoteService.ListAsync();
-        CustomerNote? selected = MenuHelper.PickPaged(notes, n => $"{n.Category} - {n.Note}", "customer note");
+        CustomerNote? selected = MenuHelper.PickPaged(notes, n => $"{n.Category} - {(n.IsPinned ? "pinned" : "not pinned")} - {n.CreatedDate:yyyy-MM-dd} - {n.Note}", "customer note");
         if (selected is null)
         {
             return true;
@@ -796,7 +812,7 @@ public sealed class CustomersMenu : SectionMenuBase
         CustomerNoteCategory category = MenuHelper.ReadEnum<CustomerNoteCategory>("Category");
         selected.Category = category;
         Result<CustomerNote> result = await _customerNoteService.UpdateAsync(selected);
-        PrintResult(result, "Customer note updated.");
+        PrintResult(result, "Customer note updated.", n => $"Category: {n.Category} - Pinned: {(n.IsPinned ? "pinned" : "not pinned")} - Note: {n.Note}");
         return true;
     }
 
@@ -804,7 +820,7 @@ public sealed class CustomersMenu : SectionMenuBase
     {
         ConsoleHelper.PrintHeader("Change Customer Note Pin");
         IReadOnlyList<CustomerNote> notes = await _customerNoteService.ListAsync();
-        CustomerNote? selected = MenuHelper.PickPaged(notes, n => $"{n.Category} - {n.Note}", "customer note");
+        CustomerNote? selected = MenuHelper.PickPaged(notes, n => $"{n.Category} - {(n.IsPinned ? "pinned" : "not pinned")} - {n.CreatedDate:yyyy-MM-dd} - {n.Note}", "customer note");
         if (selected is null)
         {
             return true;
@@ -815,7 +831,7 @@ public sealed class CustomersMenu : SectionMenuBase
             1 => await _customerNoteService.PinAsync(selected.Id),
             _ => await _customerNoteService.UnpinAsync(selected.Id)
         };
-        PrintResult(result, "Customer note pin updated.");
+        PrintResult(result, action == 1 ? "Customer note pinned." : "Customer note unpinned.", n => $"Category: {n.Category} - Note: {n.Note}");
         return true;
     }
 }
