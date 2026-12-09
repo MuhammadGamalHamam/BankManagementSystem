@@ -13,9 +13,10 @@ public static class RepositoryFactory
             try
             {
                 SqlConnectionFactory factory = new(connectionString);
+                DatabaseInitializer initializer = new(factory);
+                await initializer.EnsureDatabaseAsync(cancellationToken);
                 await using SqlConnection connection = factory.CreateConnection();
                 await connection.OpenAsync(cancellationToken);
-                DatabaseInitializer initializer = new(factory);
                 await initializer.InitializeAsync(cancellationToken);
                 System.Console.WriteLine("[INFO] Connected to SQL Server. Using SQL Server mode.");
                 return (new SqlUnitOfWork(connectionString), true);

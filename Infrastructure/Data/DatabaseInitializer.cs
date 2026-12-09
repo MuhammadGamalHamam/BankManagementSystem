@@ -21,7 +21,7 @@ public sealed class DatabaseInitializer
         await SeedAsync(cancellationToken);
     }
 
-    private async Task EnsureDatabaseAsync(CancellationToken cancellationToken)
+    public async Task EnsureDatabaseAsync(CancellationToken cancellationToken)
     {
         SqlConnectionStringBuilder builder = new(_factory.ConnectionString)
         {
